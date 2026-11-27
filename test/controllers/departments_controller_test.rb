@@ -22,4 +22,17 @@ class DepartmentsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match(/turbo-stream/, response.body)
   end
+
+  test "inline create refreshes asset dropdowns with the new department selected" do
+    assert_difference "Department.count", 1 do
+      post departments_url(format: :turbo_stream),
+        params: { inline: "device", department: { name: "Inline Dept Probe", branch_id: branches(:one).id } },
+        headers: { "Turbo-Frame" => "modal" }
+    end
+
+    assert_response :success
+    assert_match(/turbo-stream action="replace" target="department_options_frame"/, response.body)
+    assert_match(/Inline Dept Probe<\/option>/, response.body)
+    assert_match(/selected="selected" value="#{branches(:one).id}"/, response.body)
+  end
 end

@@ -1,0 +1,10 @@
+<%= turbo_frame_tag "branch_options_frame" do %>
+  <%= select_tag "branch_id",
+        options_from_collection_for_select(Branch.order(:name), :id, :name, local_assigns[:selected_branch_id]),
+        prompt: "Select Branch First",
+        class: "input cursor-pointer",
+        data: {
+          dependent_select_target: "select",
+          action: "change->dependent-select#load"
+        } %>
+<% end %>

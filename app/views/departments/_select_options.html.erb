@@ -1,11 +1,12 @@
-<%# 1. Use params[:frame_id] if provided, otherwise default to existing ID %>
-<%= turbo_frame_tag params[:frame_id] || "department_options_frame" do %>
+<%# 1. Frame/model can be overridden by callers; params remain the default. %>
+<%= turbo_frame_tag local_assigns[:frame_id] || params[:frame_id] || "department_options_frame" do %>
   <% 
-     target_model = params[:target_model] || "employee" 
+     target_model = local_assigns[:target_model] || params[:target_model] || "employee" 
      input_name = params[:field_name] || "#{target_model}[department_id]"
+     selected_department_id = local_assigns[:selected_department_id]
      
      html_options = {
-       prompt: "All Departments", # Changed prompt to be generic
+       prompt: local_assigns[:prompt] || "All Departments",
        class: "input cursor-pointer",
        id: "#{target_model}_department_id"
      }
@@ -31,6 +32,6 @@
   %>
   
   <%= select_tag input_name,
-        options_for_select(departments.map { |d| [ d.name, d.id, { "data-branch-id" => d.branch_id } ] }),
+        options_for_select(departments.map { |d| [ d.name, d.id, { "data-branch-id" => d.branch_id } ] }, selected_department_id),
         html_options %>
 <% end %>

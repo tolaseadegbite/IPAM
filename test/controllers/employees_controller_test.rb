@@ -16,4 +16,34 @@ class EmployeesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match(/turbo-stream action="update" target="employee_options_frame"/, response.body)
   end
+
+  test "inline create refreshes asset dropdowns with the new owner selected" do
+    assert_difference "Employee.count", 1 do
+      post employees_url(format: :turbo_stream),
+        params: {
+          inline: "device",
+          employee: {
+            first_name: "Inline", last_name: "Owner",
+            department_id: departments(:one).id, status: "active"
+          }
+        },
+        headers: { "Turbo-Frame" => "modal" }
+    end
+
+    assert_response :success
+    assert_match(/turbo-stream action="replace" target="employee_options_frame"/, response.body)
+    assert_match(/Inline Owner<\/option>/, response.body)
+    assert_match(/turbo-stream action="replace" target="add_owner_link"/, response.body)
+  end
+
+  test "inline create with invalid data re-renders the dialog" do
+    post employees_url(format: :turbo_stream),
+      params: {
+        inline: "device",
+        employee: { first_name: "", last_name: "", department_id: departments(:one).id }
+      },
+      headers: { "Turbo-Frame" => "modal" }
+
+    assert_response :unprocessable_entity
+  end
 end

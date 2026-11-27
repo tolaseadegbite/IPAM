@@ -1,4 +1,6 @@
 class BranchesController < ApplicationController
+  include InlineAssignmentStream
+
   before_action :set_branch, only: %i[ show edit update destroy ]
 
   def index
@@ -30,7 +32,12 @@ class BranchesController < ApplicationController
       respond_to do |format|
         format.html { redirect_to branches_path, notice: "Branch created successfully." }
         format.turbo_stream do
-          if request.headers["Turbo-Frame"].present?
+          if params[:inline] == "device" && request.headers["Turbo-Frame"].present?
+            render_inline_assignment_stream(
+              branch: @branch,
+              notice: "Branch created successfully."
+            )
+          elsif request.headers["Turbo-Frame"].present?
             render turbo_stream: [
                turbo_stream.prepend("branches-list", partial: "branches/branch", locals: { branch: @branch }),
               turbo_stream.update("new_branch", ""), # Clear the form/modal
@@ -42,7 +49,7 @@ class BranchesController < ApplicationController
         end
       end
     else
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_entity, formats: :html
     end
   end
 

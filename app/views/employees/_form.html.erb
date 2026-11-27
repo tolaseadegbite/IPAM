@@ -1,4 +1,5 @@
 <%= form_with(model: employee, html: { contents: true }) do |form| %>
+  <%= hidden_field_tag :inline, params[:inline] if params[:inline].present? %>
   <%= render "shared/error_messages", object: employee %>
 
   <div class="grid grid-cols-1 gap-4 md:grid-cols-2" 

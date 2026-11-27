@@ -1,4 +1,6 @@
 class DepartmentsController < ApplicationController
+  include InlineAssignmentStream
+
   before_action :set_department, only: %i[ show edit update destroy ]
 
   def index
@@ -27,7 +29,13 @@ class DepartmentsController < ApplicationController
       respond_to do |format|
         format.html { redirect_to departments_path, notice: "Department created successfully." }
         format.turbo_stream do
-          if request.headers["Turbo-Frame"].present?
+          if params[:inline] == "device" && request.headers["Turbo-Frame"].present?
+            render_inline_assignment_stream(
+              branch: @department.branch,
+              department: @department,
+              notice: "Department created successfully."
+            )
+          elsif request.headers["Turbo-Frame"].present?
             render turbo_stream: [
                turbo_stream.prepend("departments-list", partial: "departments/department", locals: { department: @department }),
               turbo_stream.append("departments_accordion", partial: "branches/department_section", locals: { department: @department, employees: [], devices: [] }),
@@ -41,7 +49,7 @@ class DepartmentsController < ApplicationController
         end
       end
     else
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_entity, formats: :html
     end
   end
 

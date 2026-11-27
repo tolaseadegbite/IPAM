@@ -1,4 +1,6 @@
 class EmployeesController < ApplicationController
+  include InlineAssignmentStream
+
   before_action :set_employee, only: %i[ edit update destroy ]
 
   def index
@@ -26,7 +28,14 @@ class EmployeesController < ApplicationController
       respond_to do |format|
         format.html { redirect_to employees_path, notice: "Employee created successfully." }
         format.turbo_stream do
-          if request.headers["Turbo-Frame"].present?
+          if params[:inline] == "device" && request.headers["Turbo-Frame"].present?
+            render_inline_assignment_stream(
+              branch: @employee.department.branch,
+              department: @employee.department,
+              employee: @employee,
+              notice: "Employee created successfully."
+            )
+          elsif request.headers["Turbo-Frame"].present?
             render turbo_stream: [
               turbo_stream.prepend("employees-list", partial: "employees/employee", locals: { employee: @employee }),
 
@@ -43,7 +52,7 @@ class EmployeesController < ApplicationController
         end
       end
     else
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_entity, formats: :html
     end
   end
 

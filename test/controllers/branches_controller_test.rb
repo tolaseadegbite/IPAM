@@ -46,4 +46,17 @@ class BranchesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]", subnet_path(subnet), count: 1
   end
+
+  test "inline create refreshes asset dropdowns with the new branch selected" do
+    assert_difference "Branch.count", 1 do
+      post branches_url(format: :turbo_stream),
+        params: { inline: "device", branch: { name: "Inline Branch Probe" } },
+        headers: { "Turbo-Frame" => "modal" }
+    end
+
+    assert_response :success
+    assert_match(/turbo-stream action="replace" target="branch_options_frame"/, response.body)
+    assert_match(/Inline Branch Probe<\/option>/, response.body)
+    assert_match(/turbo-stream action="replace" target="add_department_link"/, response.body)
+  end
 end

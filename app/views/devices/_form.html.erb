@@ -37,19 +37,19 @@
        data-dependent-select-extra-param-value="target_model=device"
        data-dependent-select-frame-id-value="department_options_frame">
 
+    <% selected_branch_id = device.department&.branch_id %>
+
     <!-- Branch and department stay editable so devices can move between org units. -->
       <!-- 1. Branch Select -->
       <div>
-        <label class="block font-medium mb-1">Branch</label>
-        <% selected_branch_id = device.department&.branch_id %>
-        <%= select_tag "branch_id",
-              options_from_collection_for_select(Branch.order(:name), :id, :name, selected_branch_id),
-              prompt: "Select Branch First",
-              class: "input cursor-pointer",
-              data: {
-                dependent_select_target: "select",
-                action: "change->dependent-select#load"
-              } %>
+        <div class="mb-1 flex items-center justify-between gap-2">
+          <%= label_tag "branch_id", "Branch", class: "block font-medium" %>
+          <%= render "devices/inline_new_link",
+                url: new_branch_path(inline: "device"),
+                id: "add_branch_link",
+                aria_label: "Add new branch" %>
+        </div>
+        <%= render "branches/select_options", selected_branch_id: selected_branch_id %>
       </div>
 
       <!-- 2. Department Select (Dependent) -->
@@ -58,7 +58,13 @@
            data-dependent-select-param-value="department_id"
            data-dependent-select-frame-id-value="employee_options_frame">
 
-        <%= form.label :department_id, class: "block font-medium mb-1" %>
+        <div class="mb-1 flex items-center justify-between gap-2">
+          <%= form.label :department_id, class: "block font-medium" %>
+          <%= render "devices/inline_new_link",
+                url: new_department_path(branch_id: selected_branch_id, inline: "device"),
+                id: "add_department_link",
+                aria_label: "Add new department" %>
+        </div>
         <%= turbo_frame_tag "department_options_frame" do %>
           <%
               departments = if selected_branch_id
@@ -82,14 +88,20 @@
 
     <!-- 3. Employee Select (Works for both scenarios) -->
     <div class="col-span-1">
-      <%= form.label :employee_id, "Assign Owner", class: "block font-medium mb-1" %>
+      <div class="mb-1 flex items-center justify-between gap-2">
+        <%= form.label :employee_id, "Assign Owner", class: "block font-medium" %>
+        <%= render "devices/inline_new_link",
+              url: new_employee_path(department_id: device.department_id, inline: "device"),
+              id: "add_owner_link",
+              aria_label: "Add new owner" %>
+      </div>
       <%= turbo_frame_tag "employee_options_frame" do %>
           <% 
             # If department is set (via Controller or via Dependent Select), load employees
             employees = if device.department_id
                           Employee.where(department_id: device.department_id, status: :active).order(:first_name)
                         else
-                          []
+                          Employee.none
                         end
           %>
           <%= form.collection_select :employee_id, employees, :id, :full_name, 
