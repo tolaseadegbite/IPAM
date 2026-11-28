@@ -66,4 +66,16 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
     patch device_url(devices(:one)), params: { device: { notes: "Hostile probe" } }
     assert_redirected_to device_url(devices(:one))
   end
+
+  test "destroy succeeds when device has network events" do
+    device = devices(:one)
+    event = NetworkEvent.create!(kind: :info, message: "Recon probe", device: device)
+
+    assert_difference "Device.count", -1 do
+      delete device_url(device)
+    end
+
+    assert_redirected_to devices_url
+    assert_nil event.reload.device_id
+  end
 end

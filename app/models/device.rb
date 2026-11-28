@@ -14,6 +14,9 @@ class Device < ApplicationRecord
   # When a device is deleted/retired, the IP is automatically freed (set to null)
   has_many :ip_addresses, dependent: :nullify
 
+  # Recon events are history: keep them, but detach the deleted device.
+  has_many :network_events, dependent: :nullify
+
   accepts_nested_attributes_for :ip_addresses, allow_destroy: false, reject_if: :all_blank
 
   # Enable linking tasks to devices
