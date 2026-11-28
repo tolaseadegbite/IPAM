@@ -46,4 +46,16 @@ class EmployeesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
   end
+
+  test "select_options without a department lists active employees with hierarchy" do
+    employee = employees(:two)
+    employee.update!(status: :active)
+
+    get select_options_employees_url, headers: { "Turbo-Frame" => "employee_options_frame" }
+
+    assert_response :success
+    assert_match(/turbo-stream action="update" target="employee_options_frame"/, response.body)
+    assert_match(/#{Regexp.escape(employee.full_name)}/, response.body)
+    assert_match(/data-department-id="#{employee.department_id}"/, response.body)
+  end
 end

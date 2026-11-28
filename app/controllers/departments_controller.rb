@@ -100,14 +100,19 @@ class DepartmentsController < ApplicationController
   def select_options
     # Filter departments by the branch_id passed in params
     @departments = Department.where(branch_id: params[:branch_id]).order(:name)
+    locals = {
+      departments: @departments,
+      selected_department_id: params[:selected_department_id],
+      locked: params[:locked].present?
+    }
 
     # We render a specific partial designed just for the select box.
     # Frame navigations (dependent selects) get a stream targeted at the
     # requesting frame; anything else gets the bare partial as before.
     if (frame_id = request.headers["Turbo-Frame"].presence)
-      render turbo_stream: turbo_stream.update(frame_id, partial: "departments/select_options", locals: { departments: @departments })
+      render turbo_stream: turbo_stream.update(frame_id, partial: "departments/select_options", locals: locals)
     else
-      render partial: "departments/select_options", locals: { departments: @departments }
+      render partial: "departments/select_options", locals: locals
     end
   end
 

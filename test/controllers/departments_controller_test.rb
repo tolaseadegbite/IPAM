@@ -35,4 +35,20 @@ class DepartmentsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/Inline Dept Probe<\/option>/, response.body)
     assert_match(/selected="selected" value="#{branches(:one).id}"/, response.body)
   end
+
+  test "select_options can select and lock a department for owner-driven assignment" do
+    department = departments(:two)
+    department.update!(branch: branches(:one))
+
+    get select_options_departments_url(
+      branch_id: branches(:one).id,
+      selected_department_id: department.id,
+      locked: "true",
+      target_model: "device"
+    ), headers: { "Turbo-Frame" => "department_options_frame" }
+
+    assert_response :success
+    assert_match(/selected="selected" value="#{department.id}"/, response.body)
+    assert_match(/<select[^>]*disabled="disabled"[^>]*>/, response.body)
+  end
 end

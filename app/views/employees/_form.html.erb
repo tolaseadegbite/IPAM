@@ -2,10 +2,14 @@
   <%= hidden_field_tag :inline, params[:inline] if params[:inline].present? %>
   <%= render "shared/error_messages", object: employee %>
 
+  <% inline = params[:inline].present? %>
+  <% department_frame_id = inline ? "modal_department_options_frame" : "department_options_frame" %>
+
   <div class="grid grid-cols-1 gap-4 md:grid-cols-2" 
      data-controller="dependent-select" 
-     data-dependent-select-url-value="<%= select_options_departments_path %>"
-     data-dependent-select-param-value="branch_id">
+     data-dependent-select-url-value="<%= select_options_departments_path(frame_id: department_frame_id) %>"
+     data-dependent-select-param-value="branch_id"
+     data-dependent-select-frame-id-value="<%= department_frame_id %>">
 
     <div class="col-span-1">
       <%= form.label :first_name, class: "mb-1 block font-medium" %>
@@ -36,7 +40,7 @@
       <div>
         <%= form.label :department_id, class: "mb-1 block font-medium" %>
 
-        <%= turbo_frame_tag "department_options_frame", data: { dependent_select_target: "frame" } do %>
+        <%= turbo_frame_tag department_frame_id, data: { dependent_select_target: "frame" } do %>
 
           <%
             departments = if selected_branch_id

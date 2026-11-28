@@ -102,12 +102,19 @@ class EmployeesController < ApplicationController
   end
 
   def select_options
-    @employees = Employee.where(department_id: params[:department_id], status: :active).order(:first_name)
+    base = Employee.includes(department: :branch).where(status: :active)
+    @employees = params[:department_id].present? ? base.where(department_id: params[:department_id]) : base
+    @employees = @employees.order(:first_name)
+    locals = {
+      employees: @employees,
+      selected_employee_id: params[:employee_id],
+      show_hierarchy: params[:department_id].blank?
+    }
 
     if (frame_id = request.headers["Turbo-Frame"].presence)
-      render turbo_stream: turbo_stream.update(frame_id, partial: "employees/select_options", locals: { employees: @employees })
+      render turbo_stream: turbo_stream.update(frame_id, partial: "employees/select_options", locals: locals)
     else
-      render partial: "employees/select_options", locals: { employees: @employees }
+      render partial: "employees/select_options", locals: locals
     end
   end
 

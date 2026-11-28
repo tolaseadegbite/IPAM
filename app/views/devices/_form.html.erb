@@ -31,7 +31,9 @@
   <h4 class="font-bold border rounded-lg p-4 pb-3 mb-4">Assignment & Network</h4>
   
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"
-       data-controller="dependent-select" 
+       data-controller="dependent-select owner-assignment" 
+       data-owner-assignment-persisted-value="<%= device.persisted? %>"
+       data-owner-assignment-department-url-value="<%= select_options_departments_path %>"
        data-dependent-select-url-value="<%= select_options_departments_path %>"
        data-dependent-select-param-value="branch_id"
        data-dependent-select-extra-param-value="target_model=device"
@@ -80,10 +82,14 @@
                   data: {
                     dependent_select_target: "select",
                     subnet_scope_target: "department",
+                    owner_assignment_target: "department",
                     action: "change->dependent-select#load change->subnet-scope#filter"
                   }
                 } %>
         <% end %>
+        <%= hidden_field_tag "device[department_id]", nil,
+              id: "device_department_id_locked", disabled: true,
+              data: { owner_assignment_target: "departmentHidden" } %>
       </div>
 
     <!-- 3. Employee Select (Works for both scenarios) -->
@@ -96,17 +102,19 @@
               aria_label: "Add new owner" %>
       </div>
       <%= turbo_frame_tag "employee_options_frame" do %>
-          <% 
-            # If department is set (via Controller or via Dependent Select), load employees
-            employees = if device.department_id
-                          Employee.where(department_id: device.department_id, status: :active).order(:first_name)
-                        else
-                          Employee.none
-                        end
+          <%
+            # With no department yet, show every active employee so the owner
+            # can drive the branch/department selection. Otherwise keep the
+            # existing department-scoped list.
+            scope = Employee.includes(department: :branch).where(status: :active)
+            scope = scope.where(department_id: device.department_id) if device.department_id
+            employees = scope.order(:first_name)
           %>
-          <%= form.collection_select :employee_id, employees, :id, :full_name, 
-                { include_blank: "Unassigned" }, 
-                { class: "input cursor-pointer" } %>
+          <%= render "employees/select_options",
+                employees: employees,
+                selected_employee_id: device.employee_id,
+                prompt: "Unassigned",
+                show_hierarchy: device.department_id.blank? %>
       <% end %>
     </div>
 

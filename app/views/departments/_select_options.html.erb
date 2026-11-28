@@ -10,6 +10,7 @@
        class: "input cursor-pointer",
        id: "#{target_model}_department_id"
      }
+     html_options[:disabled] = true if local_assigns[:locked]
 
      # Logic for existing forms (Device/Employee)
      should_trigger = (target_model == "device") || (params[:trigger] == "true")
@@ -28,6 +29,7 @@
        html_options[:data][:action] = actions.join(" ") if actions.any?
        html_options[:data][:dependent_select_target] = "select" if should_trigger
        html_options[:data][:subnet_scope_target] = "department"
+       html_options[:data][:owner_assignment_target] = "department"
      end
   %>
   

@@ -1,7 +1,19 @@
 <% selected_employee_id = local_assigns[:selected_employee_id] %>
+<% show_hierarchy = local_assigns.fetch(:show_hierarchy, false) %>
 <%= turbo_frame_tag "employee_options_frame" do %>
-  <%= select_tag "device[employee_id]", 
-        options_from_collection_for_select(employees, :id, :full_name, selected_employee_id),
+  <% options = employees.map do |employee|
+       label = show_hierarchy ? "#{employee.full_name} — #{employee.department.name} / #{employee.department.branch.name}" : employee.full_name
+       [ label, employee.id, {
+         "data-department-id" => employee.department_id,
+         "data-branch-id" => employee.department.branch_id
+       } ]
+     end %>
+  <%= select_tag "device[employee_id]",
+        options_for_select(options, selected_employee_id),
         prompt: local_assigns[:prompt] || "Select Owner",
-        class: "input cursor-pointer" %>
+        class: "input cursor-pointer",
+        data: {
+          owner_assignment_target: "owner",
+          action: "change->owner-assignment#apply"
+        } %>
 <% end %>
