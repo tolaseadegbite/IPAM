@@ -39,7 +39,7 @@ class IpAddressesController < ApplicationController
   # One-click reclaim from the dashboard attention queue. Releases the
   # device and frees the address, then dismisses the queue row.
   def reclaim
-    if @ip_address.update(status: :available, device_id: nil)
+    if @ip_address.release
       respond_to do |format|
         format.html { redirect_to dashboard_path, notice: "IP #{@ip_address.address} reclaimed." }
         format.turbo_stream do
@@ -60,8 +60,9 @@ class IpAddressesController < ApplicationController
   end
 
   def select_options
-    # Fetch ONLY free IPs for the selected subnet
-    @ip_addresses = IpAddress.where(subnet_id: params[:subnet_id]).free.order(:address)
+    # Offer claimable IPs: unassigned and not held back as reserved/blacklisted.
+    # A responding address is fine — that is usually the device we are registering.
+    @ip_addresses = IpAddress.where(subnet_id: params[:subnet_id]).assignable.order(:address)
 
     if (frame_id = request.headers["Turbo-Frame"].presence)
       render turbo_stream: turbo_stream.update(frame_id, partial: "ip_addresses/select_options", locals: { ip_addresses: @ip_addresses })

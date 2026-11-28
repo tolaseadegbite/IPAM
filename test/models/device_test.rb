@@ -12,4 +12,16 @@ class DeviceTest < ActiveSupport::TestCase
     assert_equal "Recon probe", event.reload.message
     assert_nil event.device_id
   end
+
+  test "should release ip addresses when destroyed" do
+    device = devices(:one)
+    ip = ip_addresses(:one)
+    assert_equal device.id, ip.device_id
+
+    device.destroy
+
+    ip.reload
+    assert_nil ip.device_id
+    assert ip.available?
+  end
 end

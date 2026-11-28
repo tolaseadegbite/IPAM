@@ -29,14 +29,14 @@
          # If an IP is already assigned, load that subnet's free IPs + the assigned IP
          # If no IP is assigned, load nothing until the user picks a subnet
          ips = if assigned_ip
-                 IpAddress.where(subnet_id: assigned_ip.subnet_id).free.or(IpAddress.where(id: assigned_ip.id)).order(:address)
+                 IpAddress.where(subnet_id: assigned_ip.subnet_id).assignable.or(IpAddress.where(id: assigned_ip.id)).order(:address)
                else
                  IpAddress.none
                end
       %>
       
     <%= select_tag "device[ip_address_ids][]",
-          options_from_collection_for_select(ips, :id, :address, assigned_ip&.id),
+          options_from_collection_for_select(ips, :id, :option_label, assigned_ip&.id),
           prompt: assigned_ip ? "Select IP..." : "Select Subnet First",
           class: "input w-full cursor-pointer" %>
     <% end %>

@@ -31,6 +31,28 @@ class IpAddress < ApplicationRecord
   # Scopes
   scope :free, -> { where(device_id: nil, status: :available) }
 
+  # Device registration is about ownership, not observed traffic. An
+  # unassigned address can be claimed even if a scanner saw it responding and
+  # its administrative status drifted to active. Blacklisted/reserved pools
+  # are deliberately held and never offered here.
+  scope :assignable, -> { where(device_id: nil).where.not(status: [ :blacklisted, :reserved ]) }
+
+  def option_label
+    reachability_status_up? ? "#{address} — responding" : address.to_s
+  end
+
+  def assign_to(device)
+    update!(device: device, status: :active)
+  end
+
+  def release
+    update(device: nil, status: :available)
+  end
+
+  def self.release_for(device)
+    where(device_id: device.id).update_all(device_id: nil, status: :available)
+  end
+
   # Custom Ransacker to convert INET to TEXT for searching
   ransacker :address_string do
     Arel.sql("host(address)")

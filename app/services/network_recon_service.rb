@@ -336,8 +336,10 @@ class NetworkReconService
           updates[:device_id] = known_device.id
         end
 
-        # Scenario B: Status Consistency
-        if ip_record.available? || updates[:device_id]
+        # Scenario B: status follows ownership, not traffic. A responding
+        # address with no device stays available; reachability is tracked in
+        # reachability_status separately.
+        if updates[:device_id].present?
           updates[:status] = :active
         end
 

@@ -26,6 +26,18 @@ class NetworkReconReclaimTest < ActiveSupport::TestCase
     ip
   end
 
+  test "responding address with no device stays available" do
+    ip = IpAddress.create!(
+      subnet: @subnet, address: "10.0.1.70", status: :available, reachability_status: :down
+    )
+
+    @service.send(:process_host_update, ip, { ip: ip.address.to_s, mac: "aa:bb:cc:dd:ee:ff" }, {})
+
+    ip.reload
+    assert ip.available?
+    assert ip.reachability_status_up?
+  end
+
   test "keeps links dark within the grace window" do
     ip = stale_link(address: "10.0.1.60", dark_for: NetworkReconService::RECLAIM_AFTER - 1.day)
 

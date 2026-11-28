@@ -4,6 +4,7 @@ class Device < ApplicationRecord
   include PgSearch::Model
 
   before_validation :normalize_mac_address
+  before_destroy :release_ip_addresses
 
   # Search by Name, Serial, or Tag.
   multisearchable against: [ :name ]
@@ -67,5 +68,9 @@ class Device < ApplicationRecord
   def normalize_mac_address
     self.mac_address = nil if mac_address.blank?
     self.mac_address = mac_address.downcase.gsub("-", ":") if mac_address.present?
+  end
+
+  def release_ip_addresses
+    IpAddress.release_for(self)
   end
 end
