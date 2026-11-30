@@ -44,7 +44,7 @@
       status_url = ->(status) { board_path(@board, status: status, filter: @filter, q: q_params) }
       filter_url = ->(filter) { board_path(@board, status: @status, filter: filter, q: q_params) }
     %>
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <nav class="flex gap-1 rounded-lg border border-zinc-200 p-1 dark:border-white/10" aria-label="Task status">
         <%= link_to "All", status_url.("all"), class: pill.(@status == "all") %>
         <%= link_to "Open", status_url.("open"), class: pill.(@status == "open") %>
