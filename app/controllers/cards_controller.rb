@@ -138,19 +138,11 @@ class CardsController < ApplicationController
 
     if participation
       participation.destroy!
-      @card.activities.create!(
-        user: Current.user,
-        action: :unparticipated,
-        metadata: { task_title: @card.title }
-      )
+      log_card_activity(:unparticipated, { task_title: @card.title })
       notice = "Removed from participants."
     else
       @card.card_participations.create!(user: Current.user)
-      @card.activities.create!(
-        user: Current.user,
-        action: :participated,
-        metadata: { task_title: @card.title }
-      )
+      log_card_activity(:participated, { task_title: @card.title })
       notice = "Participation logged."
     end
 
@@ -185,6 +177,17 @@ class CardsController < ApplicationController
   end
 
   private
+
+  def log_card_activity(action, metadata)
+    CardActivity.insert!({
+      card_id: @card.id,
+      user_id: Current.user&.id,
+      action: CardActivity.actions.fetch(action),
+      metadata: metadata,
+      created_at: Time.current,
+      updated_at: Time.current
+    })
+  end
 
   def render_card_stream(notice)
     respond_to do |format|

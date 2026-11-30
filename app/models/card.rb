@@ -12,7 +12,7 @@ class Card < ApplicationRecord
   has_many :card_participations, dependent: :destroy
   has_many :participants, through: :card_participations, source: :user
 
-  has_many :activities, class_name: "CardActivity", dependent: :destroy
+  has_many :activities, class_name: "CardActivity", dependent: :delete_all
 
   # This card's position within the List
   acts_as_list scope: :list
@@ -84,17 +84,27 @@ class Card < ApplicationRecord
     end
   end
 
+  # Insert directly: CardActivity is append-only (readonly once persisted),
+  # and instantiating it here would populate the association target and get
+  # re-saved by Rails' autosave callback during the same create/update.
+  def log_activity(action, metadata)
+    CardActivity.insert!({
+      card_id: id,
+      user_id: activity_actor&.id,
+      action: CardActivity.actions.fetch(action),
+      metadata: metadata,
+      created_at: Time.current,
+      updated_at: Time.current
+    })
+  end
+
   def record_created_activity
-    activities.create!(
-      user: activity_actor,
-      action: :created,
-      metadata: {
-        task_title: title,
-        priority: priority,
-        list: list.name,
-        asset: referenceable_label
-      }.compact
-    )
+    log_activity(:created, {
+      task_title: title,
+      priority: priority,
+      list: list.name,
+      asset: referenceable_label
+    }.compact)
   end
 
   # One row per meaningful change. Pure position reshuffles (acts_as_list
@@ -102,65 +112,37 @@ class Card < ApplicationRecord
   def record_update_activities
     if saved_change_to_list_id?
       from = List.find_by(id: list_id_before_last_save)&.name
-      activities.create!(
-        user: activity_actor,
-        action: :moved,
-        metadata: { task_title: title, from_list: from, to_list: list.name }.compact
-      )
+      log_activity(:moved, { task_title: title, from_list: from, to_list: list.name }.compact)
     end
 
     if saved_change_to_completed_at?
-      activities.create!(
-        user: activity_actor,
-        action: completed? ? :completed : :reopened,
-        metadata: { task_title: title }
-      )
+      log_activity(completed? ? :completed : :reopened, { task_title: title })
     end
 
     if saved_change_to_due_at?
       from, to = saved_change_to_due_at
-      activities.create!(
-        user: activity_actor,
-        action: :due_changed,
-        metadata: { task_title: title, from: from&.to_s, to: to&.to_s }.compact
-      )
+      log_activity(:due_changed, { task_title: title, from: from&.to_s, to: to&.to_s }.compact)
     end
 
     if saved_change_to_priority?
       from, _to = saved_change_to_priority
       from_name = Card.priorities.key(from)&.humanize || from.to_s.humanize
-      activities.create!(
-        user: activity_actor,
-        action: :reprioritized,
-        metadata: { task_title: title, from: from_name, to: priority.humanize }
-      )
+      log_activity(:reprioritized, { task_title: title, from: from_name, to: priority.humanize })
     end
 
     %w[title description notes].each do |field|
       next unless saved_change_to_attribute?(field)
 
       from, to = saved_change_to_attribute(field)
-      activities.create!(
-        user: activity_actor,
-        action: :edited,
-        metadata: { task_title: title, field: field.humanize, from: from.to_s.truncate(120), to: to.to_s.truncate(120) }
-      )
+      log_activity(:edited, { task_title: title, field: field.humanize, from: from.to_s.truncate(120), to: to.to_s.truncate(120) })
     end
 
     if saved_change_to_target_count? || saved_change_to_progress_count?
-      activities.create!(
-        user: activity_actor,
-        action: :progress_logged,
-        metadata: { task_title: title, progress: progress_count, target: target_count }.compact
-      )
+      log_activity(:progress_logged, { task_title: title, progress: progress_count, target: target_count }.compact)
     end
 
     if saved_change_to_referenceable_type? || saved_change_to_referenceable_id?
-      activities.create!(
-        user: activity_actor,
-        action: :linked,
-        metadata: { task_title: title, asset: referenceable_label }.compact
-      )
+      log_activity(:linked, { task_title: title, asset: referenceable_label }.compact)
     end
   end
 

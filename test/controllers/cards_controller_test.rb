@@ -161,6 +161,25 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='board_id']", count: 0
   end
 
+  test "creates a task with assignees and due date" do
+    assert_difference "Card.count", 1 do
+      post cards_url, params: {
+        card: {
+          title: "Assigned Probe", list_id: @board.lists.first.id,
+          due_at: "2026-12-04 12:00", target_count: "",
+          user_ids: [ "", users(:lazaro_nixon).id.to_s ]
+        }
+      }
+    end
+
+    assert_redirected_to board_path(@board)
+    card = Card.find_by!(title: "Assigned Probe")
+    assert_predicate card, :persisted?
+    assert_equal 1, card.users.count
+    assert card.activities.exists?(action: :created)
+    assert card.activities.exists?(action: :assigned)
+  end
+
   test "global new task keeps board and status selectors" do
     get new_card_url, headers: { "Turbo-Frame" => "modal" }
 

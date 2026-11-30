@@ -141,6 +141,14 @@ class CardTest < ActiveSupport::TestCase
     assert @card.completable_by?(member)
   end
 
+  test "destroying a card removes its activities" do
+    @card.activities.create!(action: :edited, metadata: { task_title: @card.title })
+
+    assert_difference "CardActivity.count", -1 do
+      @card.destroy
+    end
+  end
+
   test "participation is unique per user and queryable" do
     member = User.create!(username: "crew_participant", email: "crew_participant@example.com",
       password: "Secret1*3*5*", verified: true)
