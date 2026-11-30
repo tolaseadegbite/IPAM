@@ -66,17 +66,24 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
       password: "Secret1*3*5*", verified: true)
   end
 
+  def done_list
+    @done_list ||= @board.lists.find_or_create_by!(name: "Done")
+  end
+
   test "admin toggles completion" do
     card = cards(:one)
+    done_list
 
     patch toggle_complete_card_url(card), as: :turbo_stream
 
     assert_response :success
-    assert_predicate card.reload, :completed?
+    assert_equal done_list, card.reload.list
+    assert_predicate card, :completed?
   end
 
   test "non-assignee cannot complete and assignee can" do
     card = cards(:one)
+    done_list
     sign_in_as(member)
 
     patch toggle_complete_card_url(card), as: :turbo_stream
@@ -86,7 +93,35 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     card.users << member
     patch toggle_complete_card_url(card), as: :turbo_stream
     assert_response :success
-    assert_predicate card.reload, :completed?
+    assert_equal done_list, card.reload.list
+    assert_predicate card, :completed?
+  end
+
+  test "completion stream removes the card from its old column and appends to Done" do
+    card = cards(:one)
+    old_list_id = card.list_id
+    done_list
+
+    patch toggle_complete_card_url(card), as: :turbo_stream,
+      headers: { "Turbo-Frame" => "board_results" }
+
+    assert_response :success
+    assert_match(/turbo-stream action="remove" target="card_#{card.id}"/, response.body)
+    assert_match(/turbo-stream action="append" target="cards_list_#{done_list.id}"/, response.body)
+    assert_equal done_list.id, card.reload.list_id
+    assert_not_equal old_list_id, card.list_id
+  end
+
+  test "completion without a Done column reports an alert" do
+    @board.lists.where("lower(name) = ?", "done").destroy_all
+    card = cards(:one)
+
+    patch toggle_complete_card_url(card), as: :turbo_stream,
+      headers: { "Turbo-Frame" => "board_results" }
+
+    assert_response :success
+    assert_match(/Add a Done column/, response.body)
+    assert_not card.reload.completed?
   end
 
   test "only admin may delete a task" do

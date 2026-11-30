@@ -4,6 +4,8 @@ class CardTaskSemanticsTest < ApplicationSystemTestCase
   setup do
     @user = users(:lazaro_nixon)
     @board = boards(:one)
+    @done = @board.lists.find_or_create_by!(name: "Done")
+    @open_list = @board.lists.where.not(id: @done.id).order(:position).first
 
     visit sign_in_path
     fill_in "Username", with: @user.username
@@ -12,7 +14,7 @@ class CardTaskSemanticsTest < ApplicationSystemTestCase
     assert_text "Needs attention"
   end
 
-  test "completing a task in place" do
+  test "completing a task moves it to Done and reopening moves it back" do
     card = cards(:one)
 
     visit board_path(@board)
@@ -22,8 +24,18 @@ class CardTaskSemanticsTest < ApplicationSystemTestCase
     end
 
     assert_text "Task completed"
-    assert_predicate card.reload, :completed?
-    assert_selector "#card_#{card.id} button[title='Reopen']"
+    assert_selector "#list_#{@done.id} #card_#{card.id}"
+    assert_equal @done, card.reload.list
+    assert_predicate card, :completed?
+
+    within("#card_#{card.id}") do
+      find("button[title='Reopen']").click
+    end
+
+    assert_text "Task reopened"
+    assert_selector "#list_#{@open_list.id} #card_#{card.id}"
+    assert_equal @open_list, card.reload.list
+    assert_not card.completed?
   end
 
   test "logging goal progress from the board" do

@@ -121,8 +121,21 @@ class CardsController < ApplicationController
   end
 
   def toggle_complete
-    @card.update!(completed_at: @card.completed? ? nil : Time.current)
-    render_card_stream(@card.completed? ? "Task completed." : "Task reopened.")
+    board = @card.list.board
+
+    if @card.completed?
+      target = board.lists.where.not("lower(name) = ?", "done").order(:position).first
+      return render_card_alert("Add another column before reopening tasks.") unless target
+
+      @card.update!(list: target)
+      render_card_move_stream(target, "Task reopened.")
+    else
+      target = board.lists.find_by("lower(name) = ?", "done")
+      return render_card_alert("Add a Done column before completing tasks.") unless target
+
+      @card.update!(list: target)
+      render_card_move_stream(target, "Task completed.")
+    end
   end
 
   def step_progress
@@ -187,6 +200,30 @@ class CardsController < ApplicationController
       created_at: Time.current,
       updated_at: Time.current
     })
+  end
+
+  def render_card_move_stream(list, notice)
+    respond_to do |format|
+      format.html { redirect_to board_path(@card.list.board), notice: notice }
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.remove(helpers.dom_id(@card)),
+          turbo_stream.append(helpers.dom_id(list, :cards), partial: "cards/card", locals: { card: @card }),
+          turbo_stream.update("flash_messages", partial: "shared/flash", locals: { notice: notice })
+        ]
+      end
+    end
+  end
+
+  def render_card_alert(message)
+    respond_to do |format|
+      format.html { redirect_to board_path(@card.list.board), alert: message }
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.update(
+          "flash_messages", partial: "shared/flash", locals: { notice: nil, alert: message }
+        )
+      end
+    end
   end
 
   def render_card_stream(notice)
