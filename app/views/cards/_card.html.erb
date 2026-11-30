@@ -4,34 +4,115 @@
                  when "medium" then "border-l-4 !border-l-amber-400"
                  else "border-l-4 !border-l-sky-400"
                  end
+  compact = local_assigns.fetch(:compact, false)
+  completed = card.completed?
+  can_manage = card.completable_by?(Current.user)
+  participants = card.card_participations.includes(:user).map(&:user)
+  due_label = card.due_at.present? ? "Due #{card.due_at.to_date == Date.current ? "today" : l(card.due_at, format: :short)}" : nil
 %>
 
-<div id="<%= dom_id card %>" data-id="<%= card.id %>" class="card cursor-grab p-3 shadow-sm transition-shadow hover:shadow-md <%= border_color %>">
+<div id="<%= dom_id card %>" data-id="<%= card.id %>" class="card cursor-grab p-3 shadow-sm transition-shadow hover:shadow-md <%= border_color %> <%= "opacity-70" if completed %>">
 
-  <div class="mb-1 text-sm font-medium">
-    <%= link_to card.title, edit_card_path(card), data: { turbo_frame: "modal" }, draggable: false, class: "hover:text-orange-500" %>
+  <div class="flex items-start gap-2">
+    <% if can_manage %>
+      <%= button_to toggle_complete_card_path(card), method: :patch,
+            title: completed ? "Reopen" : "Mark complete",
+            class: "mt-0.5 flex min-h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center" do %>
+        <% if completed %>
+          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-orange-600 text-white"><%= icon("check", "h-3.5 w-3.5") %></span>
+        <% else %>
+          <span class="block h-5 w-5 rounded-full border-2 border-zinc-300 dark:border-white/20"></span>
+        <% end %>
+      <% end %>
+    <% else %>
+      <span class="mt-0.5 flex min-h-9 min-w-9 shrink-0 items-center justify-center" title="<%= completed ? "Completed" : "Open" %>">
+        <% if completed %>
+          <span class="flex h-5 w-5 items-center justify-center rounded-full bg-zinc-300 text-zinc-600 dark:bg-white/20 dark:text-zinc-300"><%= icon("check", "h-3.5 w-3.5") %></span>
+        <% else %>
+          <span class="block h-5 w-5 rounded-full border-2 border-zinc-300 dark:border-white/20"></span>
+        <% end %>
+      </span>
+    <% end %>
+
+    <div class="min-w-0 flex-1">
+      <div class="mb-1 text-sm font-medium <%= "line-through text-zinc-400 dark:text-zinc-500" if completed %>">
+        <%= link_to card.title, edit_card_path(card), data: { turbo_frame: "modal" }, draggable: false, class: "hover:text-orange-500" %>
+      </div>
+
+      <% if card.referenceable %>
+        <div class="mb-2 flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 p-1.5 text-xs dark:border-white/10 dark:bg-white/5">
+          <% if card.referenceable.is_a?(Device) %>
+            <%= icon("monitor", "h-3.5 w-3.5 shrink-0 text-zinc-400") %>
+            <%= link_to card.referenceable.name, device_path(card.referenceable), draggable: false, class: "truncate hover:underline", data: { turbo_frame: "_top" } %>
+          <% elsif card.referenceable.is_a?(IpAddress) %>
+            <%= icon("globe", "h-3.5 w-3.5 shrink-0 text-zinc-400") %>
+            <%= link_to card.referenceable.address, ip_address_path(card.referenceable), draggable: false, class: "truncate font-mono hover:underline", data: { turbo_frame: "_top" } %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if card.due_at.present? %>
+        <span class="mb-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold <%= card.overdue? ? "bg-red-700 text-white" : "border border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-400" %>"
+              data-controller="countdown"
+              data-countdown-due-at-value="<%= card.due_at.iso8601 %>"
+              data-countdown-fallback-value="<%= due_label %>"><%= due_label %></span>
+      <% end %>
+
+      <% if card.goal? %>
+        <div class="mb-2 flex items-center gap-2">
+          <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10" role="progressbar"
+               aria-valuenow="<%= card.progress_count %>" aria-valuemin="0" aria-valuemax="<%= card.target_count %>" aria-label="Task progress">
+            <div class="h-full rounded-full bg-orange-500 transition-all" style="width: <%= (card.progress_count * 100.0 / card.target_count).round %>%"></div>
+          </div>
+          <span class="shrink-0 text-xs font-semibold tabular-nums text-orange-600 dark:text-orange-400"><%= card.progress_count %>/<%= card.target_count %></span>
+        </div>
+        <% if can_manage %>
+          <div class="mb-2 flex gap-1">
+            <%= button_to "−", step_progress_card_path(card, delta: -1), method: :patch, title: "Step back",
+                  class: "btn btn--plain !px-2 !py-0.5 text-xs" %>
+            <%= button_to "+", step_progress_card_path(card, delta: 1), method: :patch, title: "Log progress",
+                  class: "btn btn--plain !px-2 !py-0.5 text-xs" %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <% if participants.any? %>
+        <div class="mb-2 flex flex-wrap items-center gap-1" title="<%= participants.map(&:username).join(", ") %>">
+          <% participants.first(4).each do |participant| %>
+            <span class="avatar !h-5 !w-5 text-[10px]" title="<%= participant.username %>"><%= participant.username.first.upcase %></span>
+          <% end %>
+          <% if participants.size > 4 %>
+            <span class="text-xs text-zinc-400">+<%= participants.size - 4 %></span>
+          <% end %>
+        </div>
+      <% end %>
+
+      <%= button_to card.participated?(Current.user) ? "Participated" : "I participated",
+            participate_card_path(card), method: :patch,
+            class: "btn btn--plain !px-2 !py-0.5 text-xs" %>
+    </div>
   </div>
 
-  <% if card.referenceable %>
-    <div class="mb-2 flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 p-1.5 text-xs dark:border-white/10 dark:bg-white/5">
-      <% if card.referenceable.is_a?(Device) %>
-        <%= icon("monitor", "h-3.5 w-3.5 shrink-0 text-zinc-400") %>
-        <%= link_to card.referenceable.name, device_path(card.referenceable), draggable: false, class: "truncate hover:underline", data: { turbo_frame: "_top" } %>
-      <% elsif card.referenceable.is_a?(IpAddress) %>
-        <%= icon("globe", "h-3.5 w-3.5 shrink-0 text-zinc-400") %>
-        <%= link_to card.referenceable.address, ip_address_path(card.referenceable), draggable: false, class: "truncate font-mono hover:underline", data: { turbo_frame: "_top" } %>
-      <% end %>
+  <% unless compact %>
+    <div class="mt-2 flex items-end justify-between">
+      <div class="flex flex-wrap gap-1">
+        <% card.users.each do |user| %>
+          <span class="rounded-md border border-sky-500 px-2 py-0.5 text-xs text-sky-600 dark:text-sky-400"><%= user.username %></span>
+        <% end %>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <% if can_manage %>
+          <%= link_to edit_card_path(card), data: { turbo_frame: "modal" }, title: "Edit", class: "text-xs text-zinc-400 hover:text-orange-500" do %>
+            <%= icon("pen", "h-3.5 w-3.5") %>
+          <% end %>
+        <% end %>
+        <% if Current.user.admin? %>
+          <%= link_to card_path(card), data: { turbo_method: :delete, turbo_confirm: "Are you sure? This cannot be undone." }, title: "Delete", class: "text-xs text-zinc-400 hover:text-red-500" do %>
+            <%= icon("trash-2", "h-3.5 w-3.5") %>
+          <% end %>
+        <% end %>
+        <span class="text-xs text-zinc-400">#<%= card.id %></span>
+      </div>
     </div>
   <% end %>
-
-  <div class="mt-2 flex items-end justify-between">
-    <div class="flex flex-wrap gap-1">
-      <% card.users.each do |user| %>
-        <span class="rounded-md border border-sky-500 px-2 py-0.5 text-xs text-sky-600 dark:text-sky-400">
-          <%= user.username %>
-        </span>
-      <% end %>
-    </div>
-    <span class="shrink-0 text-xs text-zinc-400">#<%= card.id %></span>
-  </div>
 </div>

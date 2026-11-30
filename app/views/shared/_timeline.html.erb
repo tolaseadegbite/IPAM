@@ -17,6 +17,10 @@
                     when "moved" then "bg-sky-400"
                     when "reprioritized" then "bg-amber-400"
                     when "assigned" then "bg-orange-500"
+                    when "completed" then "bg-green-600"
+                    when "reopened" then "bg-amber-500"
+                    when "progress_logged" then "bg-orange-500"
+                    when "participated" then "bg-sky-500"
                     else "bg-zinc-300 dark:bg-zinc-600"
                     end
               meta = activity.metadata || {}
@@ -51,6 +55,24 @@
                     edited <%= (meta["field"] || "details").downcase %>
                     <% if meta["to"].present? %>
                       <span class="mt-0.5 block font-mono text-xs text-zinc-500 dark:text-zinc-400">→ <%= truncate(meta["to"].to_s, length: 90) %></span>
+                    <% end %>
+                  <% when "completed" %>
+                    completed this task
+                  <% when "reopened" %>
+                    reopened this task
+                  <% when "progress_logged" %>
+                    logged progress
+                    <% if meta["progress"].present? && meta["target"].present? %>
+                      <strong class="font-semibold"><%= meta["progress"] %>/<%= meta["target"] %></strong>
+                    <% end %>
+                  <% when "participated" %>
+                    participated in this task
+                  <% when "unparticipated" %>
+                    removed themselves from this task
+                  <% when "due_changed" %>
+                    changed the due date
+                    <% if meta["to"].present? %>
+                      <span class="text-zinc-500 dark:text-zinc-400">→ <%= meta["to"] %></span>
                     <% end %>
                   <% end %>
                 </p>

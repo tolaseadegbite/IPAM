@@ -9,7 +9,13 @@ class CardActivity < ApplicationRecord
     moved: 3,
     assigned: 4,
     unassigned: 5,
-    linked: 6
+    linked: 6,
+    completed: 7,
+    reopened: 8,
+    progress_logged: 9,
+    participated: 10,
+    unparticipated: 11,
+    due_changed: 12
   }
 
   validates :action, presence: true

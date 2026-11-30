@@ -13,6 +13,19 @@
     <%= form.text_area :description, rows: 5, class: "input", placeholder: "Details about the issue..." %>
   </div>
 
+  <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div>
+      <%= form.label :due_at, "Due date (optional)", class: "mb-1 block font-medium" %>
+      <%= form.text_field :due_at, value: card.due_at&.strftime("%Y-%m-%d %H:%M"),
+            class: "input cursor-pointer", placeholder: "YYYY-MM-DD HH:MM",
+            data: { controller: "datepicker", datepicker_mode_value: "datetime" } %>
+    </div>
+    <div>
+      <%= form.label :target_count, "Goal target (optional)", class: "mb-1 block font-medium" %>
+      <%= form.number_field :target_count, min: 1, step: 1, class: "input", placeholder: "e.g. 5" %>
+    </div>
+  </div>
+
   <!-- DEPENDENT DROPDOWN: Board -> List -->
   <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2"
        data-controller="dependent-select"

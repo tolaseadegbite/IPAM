@@ -1,8 +1,20 @@
 class CardsController < ApplicationController
-  before_action :set_card, only: %i[ edit update destroy move ]
+  include CardFilters
+
+  before_action :set_card, only: %i[ edit update destroy move toggle_complete step_progress participate ]
+  before_action :authorize_completion!, only: :toggle_complete
+  before_action :authorize_progress!, only: :step_progress
+  before_action :authorize_destroy!, only: :destroy
 
   # Only these models may be linked to a card.
   REFERENCEABLE_TYPES = %w[Device IpAddress].freeze
+
+  def index
+    @board = Board.find(params[:board_id])
+    set_card_filter_params
+    @search = apply_card_filters(@board.cards).ransack(params[:q])
+    @cards = @search.result.includes(:users, :referenceable).order(due_at: :asc, created_at: :desc)
+  end
 
   def new
     @card = Card.new(list_id: params[:list_id])
@@ -108,6 +120,43 @@ class CardsController < ApplicationController
     end
   end
 
+  def toggle_complete
+    @card.update!(completed_at: @card.completed? ? nil : Time.current)
+    render_card_stream(@card.completed? ? "Task completed." : "Task reopened.")
+  end
+
+  def step_progress
+    if @card.goal?
+      delta = params[:delta].to_i.clamp(-1, 1)
+      @card.update!(progress_count: (@card.progress_count + delta).clamp(0, @card.target_count))
+    end
+    render_card_stream("Progress updated.")
+  end
+
+  def participate
+    participation = @card.card_participations.find_by(user: Current.user)
+
+    if participation
+      participation.destroy!
+      @card.activities.create!(
+        user: Current.user,
+        action: :unparticipated,
+        metadata: { task_title: @card.title }
+      )
+      notice = "Removed from participants."
+    else
+      @card.card_participations.create!(user: Current.user)
+      @card.activities.create!(
+        user: Current.user,
+        action: :participated,
+        metadata: { task_title: @card.title }
+      )
+      notice = "Participation logged."
+    end
+
+    render_card_stream(notice)
+  end
+
   def select_assets
     @asset_type = params[:asset_type]
 
@@ -137,6 +186,18 @@ class CardsController < ApplicationController
 
   private
 
+  def render_card_stream(notice)
+    respond_to do |format|
+      format.html { redirect_to board_path(@card.list.board), notice: notice }
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.replace(helpers.dom_id(@card), partial: "cards/card", locals: { card: @card }),
+          turbo_stream.update("flash_messages", partial: "shared/flash", locals: { notice: notice })
+        ]
+      end
+    end
+  end
+
   def render_asset_options(assets:, prompt:)
     if (frame_id = request.headers["Turbo-Frame"].presence)
       render turbo_stream: turbo_stream.update(frame_id, partial: "cards/asset_selectors/asset_combobox", locals: { assets: assets, prompt: prompt })
@@ -149,9 +210,27 @@ class CardsController < ApplicationController
     @card = Card.find(params[:id])
   end
 
+  def authorize_completion!
+    return if @card.completable_by?(Current.user)
+
+    redirect_back_or_to board_path(@card.list.board), alert: "Permission denied."
+  end
+
+  def authorize_progress!
+    return if Current.user.admin? || @card.users.exists?(id: Current.user.id)
+
+    redirect_back_or_to board_path(@card.list.board), alert: "Permission denied."
+  end
+
+  def authorize_destroy!
+    return if Current.user.admin?
+
+    redirect_back_or_to board_path(@card.list.board), alert: "Permission denied."
+  end
+
   def card_params
     params.require(:card).permit(
-      :title, :description, :priority, :list_id,
+      :title, :description, :priority, :list_id, :due_at, :target_count,
       :referenceable_type, :referenceable_id, user_ids: []
     )
   end

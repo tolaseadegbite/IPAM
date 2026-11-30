@@ -60,4 +60,94 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, device.name
   end
+
+  def member
+    @member ||= User.create!(username: "crew_member", email: "crew_member@example.com",
+      password: "Secret1*3*5*", verified: true)
+  end
+
+  test "admin toggles completion" do
+    card = cards(:one)
+
+    patch toggle_complete_card_url(card), as: :turbo_stream
+
+    assert_response :success
+    assert_predicate card.reload, :completed?
+  end
+
+  test "non-assignee cannot complete and assignee can" do
+    card = cards(:one)
+    sign_in_as(member)
+
+    patch toggle_complete_card_url(card), as: :turbo_stream
+    assert_redirected_to board_path(@board)
+    assert_not card.reload.completed?
+
+    card.users << member
+    patch toggle_complete_card_url(card), as: :turbo_stream
+    assert_response :success
+    assert_predicate card.reload, :completed?
+  end
+
+  test "only admin may delete a task" do
+    card = cards(:one)
+    sign_in_as(member)
+
+    assert_no_difference "Card.count" do
+      delete card_url(card)
+    end
+    assert_redirected_to board_path(@board)
+  end
+
+  test "goal progress steps are clamped" do
+    card = @board.lists.first.cards.create!(title: "Goal", target_count: 2)
+
+    patch step_progress_card_url(card, delta: 5), as: :turbo_stream
+    assert_equal 1, card.reload.progress_count
+
+    patch step_progress_card_url(card, delta: 5), as: :turbo_stream
+    assert_equal 2, card.reload.progress_count
+
+    patch step_progress_card_url(card, delta: -5), as: :turbo_stream
+    assert_equal 1, card.reload.progress_count
+  end
+
+  test "participation can be logged and removed by any user" do
+    card = cards(:one)
+
+    assert_difference "CardParticipation.count", 1 do
+      patch participate_card_url(card), as: :turbo_stream
+    end
+    assert_response :success
+
+    assert_difference "CardParticipation.count", -1 do
+      patch participate_card_url(card), as: :turbo_stream
+    end
+    assert_response :success
+  end
+
+  test "board filters narrow the visible tasks" do
+    completed = cards(:one)
+    completed.update!(completed_at: Time.current)
+    open = @board.lists.first.cards.create!(title: "Late Task", due_at: 2.days.ago)
+
+    get board_url(@board, status: "done")
+    assert_response :success
+    assert_select "#lists-container", text: /#{Regexp.escape(completed.title)}/, count: 1
+    assert_select "#lists-container", text: /#{Regexp.escape(open.title)}/, count: 0
+
+    get board_url(@board, filter: "overdue")
+    assert_response :success
+    assert_select "#lists-container", text: /#{Regexp.escape(open.title)}/, count: 1
+    assert_select "#lists-container", text: /#{Regexp.escape(completed.title)}/, count: 0
+  end
+
+  test "flat list view renders the board tasks" do
+    card = cards(:one)
+
+    get board_cards_url(@board)
+
+    assert_response :success
+    assert_includes response.body, card.title
+  end
 end

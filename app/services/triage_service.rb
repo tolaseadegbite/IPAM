@@ -94,7 +94,9 @@ class TriageService
   end
 
   def open_card_exists?
-    scope = Card.joins(:list).where("lists.name NOT ILIKE ?", "done")
+    scope = Card.joins(:list)
+                 .where("lists.name NOT ILIKE ?", "done")
+                 .where(completed_at: nil)
     if asset
       scope = scope.where(referenceable_type: asset.class.name, referenceable_id: asset.id)
     else

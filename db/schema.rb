@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_30_233458) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_134637) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -94,17 +94,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_30_233458) do
     t.index ["user_id"], name: "index_card_activities_on_user_id"
   end
 
+  create_table "card_participations", force: :cascade do |t|
+    t.bigint "card_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["card_id", "user_id"], name: "index_card_participations_on_card_id_and_user_id", unique: true
+    t.index ["card_id"], name: "index_card_participations_on_card_id"
+    t.index ["user_id"], name: "index_card_participations_on_user_id"
+  end
+
   create_table "cards", force: :cascade do |t|
+    t.datetime "completed_at"
     t.datetime "created_at", null: false
     t.text "description"
+    t.datetime "due_at"
     t.bigint "list_id", null: false
     t.text "notes"
     t.integer "position", null: false
     t.integer "priority", default: 0, null: false
+    t.integer "progress_count", default: 0, null: false
     t.bigint "referenceable_id"
     t.string "referenceable_type"
+    t.integer "target_count"
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.index ["completed_at"], name: "index_cards_on_completed_at"
+    t.index ["due_at"], name: "index_cards_on_due_at"
     t.index ["list_id", "position"], name: "index_cards_on_list_id_and_position"
     t.index ["list_id"], name: "index_cards_on_list_id"
     t.index ["referenceable_type", "referenceable_id"], name: "index_cards_on_referenceable"
@@ -419,6 +435,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_30_233458) do
   add_foreign_key "assignments", "users"
   add_foreign_key "card_activities", "cards"
   add_foreign_key "card_activities", "users"
+  add_foreign_key "card_participations", "cards"
+  add_foreign_key "card_participations", "users"
   add_foreign_key "cards", "lists"
   add_foreign_key "chats", "ruby_llm_models"
   add_foreign_key "chats", "users"

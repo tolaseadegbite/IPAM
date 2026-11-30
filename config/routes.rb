@@ -53,6 +53,7 @@ Rails.application.routes.draw do
   end
 
   resources :boards do
+    resources :cards, only: [ :index ]
     resources :lists, shallow: true, only: [ :new, :create, :edit, :update, :destroy ] do
       member do
         patch :move
@@ -66,6 +67,9 @@ Rails.application.routes.draw do
     end
     member do
       patch :move
+      patch :toggle_complete
+      patch :step_progress
+      patch :participate
     end
   end
 

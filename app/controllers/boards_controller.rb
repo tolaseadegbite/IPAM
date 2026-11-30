@@ -1,4 +1,6 @@
 class BoardsController < ApplicationController
+  include CardFilters
+
   before_action :set_board, only: %i[ show edit update destroy ]
 
   def index
@@ -9,8 +11,9 @@ class BoardsController < ApplicationController
   def show
     @board = Board.find(params[:id])
 
-    # 1. Initialize Ransack on the cards belonging to this board
-    @search = @board.cards.ransack(params[:q])
+    # 1. Apply status/time filters, then Ransack on the remaining cards
+    set_card_filter_params
+    @search = apply_card_filters(@board.cards).ransack(params[:q])
 
     # 2. Get filtered cards and group them by their list_id in memory
     # We search title, description, linked device name, and linked IP address string

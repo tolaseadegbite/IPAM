@@ -6,6 +6,7 @@
 <% content_for :page_header do %><%= @board.name %><% end %>
 
 <% content_for :header_action_buttons do %>
+  <%= link_to "List view", board_cards_path(@board), class: "btn !px-3 !py-1.5 text-sm" %>
   <%= link_to new_board_list_path(@board), class: "btn btn--primary !px-3 !py-1.5 text-sm", data: { turbo_frame: "modal" } do %>
     <%= icon("plus", "h-4 w-4") %> New Column
   <% end %>
@@ -36,6 +37,25 @@
     <% if board_pills.any? %>
       <%= render "shared/active_filters", pills: board_pills, clear_url: board_path(@board) %>
     <% end %>
+
+    <%
+      pill = ->(is_active) { is_active ? "btn btn--primary !px-3 !py-1 text-xs" : "btn !px-3 !py-1 text-xs" }
+      q_params = params[:q]&.to_unsafe_h
+      status_url = ->(status) { board_path(@board, status: status, filter: @filter, q: q_params) }
+      filter_url = ->(filter) { board_path(@board, status: @status, filter: filter, q: q_params) }
+    %>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <nav class="flex gap-1 rounded-lg border border-zinc-200 p-1 dark:border-white/10" aria-label="Task status">
+        <%= link_to "All", status_url.("all"), class: pill.(@status == "all") %>
+        <%= link_to "Open", status_url.("open"), class: pill.(@status == "open") %>
+        <%= link_to "Done", status_url.("done"), class: pill.(@status == "done") %>
+      </nav>
+      <div class="flex flex-wrap gap-1.5">
+        <%= link_to "Assigned to me", filter_url.("mine"), class: pill.(@filter == "mine") %>
+        <%= link_to "Overdue", filter_url.("overdue"), class: pill.(@filter == "overdue") %>
+        <%= link_to "Due today", filter_url.("due_today"), class: pill.(@filter == "due_today") %>
+      </div>
+    </div>
 
     <div id="lists-container" class="flex h-full items-start gap-4 overflow-x-auto pb-4"
          data-controller="kanban-list"

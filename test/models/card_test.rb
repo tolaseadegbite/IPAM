@@ -72,4 +72,83 @@ class CardTest < ActiveSupport::TestCase
     end
     assert_predicate @card.activities.recent.first, :unassigned?
   end
+
+  test "moving into Done completes the card and logs it" do
+    done = @board.lists.create!(name: "Done")
+
+    assert_difference "@card.activities.count", 2 do
+      @card.update!(list: done)
+    end
+
+    assert_predicate @card.reload, :completed?
+    assert @card.activities.exists?(action: :completed)
+  end
+
+  test "moving out of Done reopens the card" do
+    done = @board.lists.create!(name: "Done")
+    @card.update!(list: done)
+
+    @card.update!(list: lists(:one))
+
+    assert_not @card.reload.completed?
+    assert @card.activities.exists?(action: :reopened)
+  end
+
+  test "explicit completion does not move the card" do
+    list_id = @card.list_id
+
+    @card.update!(completed_at: Time.current)
+
+    assert_equal list_id, @card.reload.list_id
+    assert_predicate @card, :completed?
+  end
+
+  test "task scopes reflect completion and time" do
+    open_card = cards(:one)
+    done_card = cards(:two)
+    done_card.update!(completed_at: Time.current)
+    overdue = @board.lists.first.cards.create!(title: "Late", due_at: 2.days.ago)
+    today = @board.lists.first.cards.create!(title: "Today", due_at: Time.current)
+    mine = @board.lists.first.cards.create!(title: "Mine")
+    mine.users << users(:lazaro_nixon)
+
+    assert_includes Card.open, open_card
+    assert_not_includes Card.open, done_card
+    assert_includes Card.done, done_card
+    assert_includes Card.overdue, overdue
+    assert_includes Card.due_today, today
+    assert_includes Card.mine(users(:lazaro_nixon)), mine
+  end
+
+  test "goal progress is validated and bounded by its target" do
+    card = @board.lists.first.cards.create!(title: "Goal", target_count: 2)
+
+    assert_equal 0, card.progress_count
+    assert_not card.update(progress_count: -1)
+    assert_not card.update(progress_count: 3)
+    assert card.update(progress_count: 2)
+  end
+
+  test "completion permission follows assignment and admin role" do
+    member = User.create!(username: "crew_member", email: "crew_member@example.com",
+      password: "Secret1*3*5*", verified: true)
+    admin = users(:lazaro_nixon)
+
+    assert @card.completable_by?(admin)
+    assert_not @card.completable_by?(member)
+
+    @card.users << member
+    assert @card.completable_by?(member)
+  end
+
+  test "participation is unique per user and queryable" do
+    member = User.create!(username: "crew_participant", email: "crew_participant@example.com",
+      password: "Secret1*3*5*", verified: true)
+
+    @card.card_participations.create!(user: member)
+    assert @card.participated?(member)
+
+    duplicate = @card.card_participations.build(user: member)
+    assert_not duplicate.valid?
+  end
 end
