@@ -32,7 +32,7 @@
     <%= render cards %>
 
     <% if cards.empty? %>
-      <div class="p-4 text-center text-xs text-zinc-400 italic opacity-70">
+      <div id="<%= dom_id(list, :empty) %>" class="p-4 text-center text-xs text-zinc-400 italic opacity-70">
         No matching tasks
       </div>
     <% end %>

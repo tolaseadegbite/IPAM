@@ -10,11 +10,12 @@ export default class extends Controller {
     this.sortable = Sortable.create(this.element, {
       group: 'kanban', // Allows dragging BETWEEN lists
       animation: 150,
-      ghostClass: 'bg-yellow-100', // Visual style for the empty slot while dragging
-      // Same protection as columns: title/asset links must not hijack
-      // card gestures via native link-drags.
-      filter: 'a, button',
-      preventOnFilter: true,
+      // Handle-only dragging keeps the card's many action buttons clickable.
+      handle: '[data-kanban-handle]',
+      // A visible drop placeholder in the target column; plain Tailwind
+      // tints are invisible in the dark theme.
+      ghostClass: 'kanban-card-ghost',
+      chosenClass: 'kanban-card-chosen',
       removeCloneOnHide: true,
       // Native HTML5 drag: proven working for cards. (forceFallback was
       // tried here and silently broke all card drops, so it stays off.
@@ -30,7 +31,10 @@ export default class extends Controller {
   end(event) {
     const cardId = event.item.dataset.id
     const newListId = event.to.dataset.listId
-    const newIndex = event.newIndex + 1 // Sortable is 0-based, acts_as_list is 1-based
+    // Count only cards: an empty-state message is also a child of the list,
+    // and would otherwise skew the 1-based acts_as_list position.
+    const cards = [ ...event.to.querySelectorAll("[data-id]") ]
+    const newIndex = cards.indexOf(event.item) + 1
 
     // Construct the URL: /cards/:id/move
     const url = this.urlValue.replace(":id", cardId)
@@ -45,6 +49,8 @@ export default class extends Controller {
         list_id: newListId,
         position: newIndex
       })
+    }).then((response) => {
+      if (!response.ok) this.#revert(response)
     })
   }
 

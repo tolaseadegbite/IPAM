@@ -28,7 +28,7 @@
   <%= turbo_frame_tag "cards_list" do %>
     <div id="cards-list" class="card divide-y divide-zinc-200 dark:divide-white/10">
       <% if @cards.any? %>
-        <%= render partial: "cards/card", collection: @cards, as: :card, locals: { compact: true } %>
+        <%= render partial: "cards/card", collection: @cards, as: :card, locals: { compact: true, list_view: true, status: @status } %>
       <% else %>
         <%= render "shared/empty_state", object: "task", title: "No tasks here", description: "Create a task or change the filters.", icon: "list-checks" %>
       <% end %>

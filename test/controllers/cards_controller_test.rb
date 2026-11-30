@@ -112,6 +112,19 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     assert_not_equal old_list_id, card.list_id
   end
 
+  test "list view completion replaces the card instead of moving columns" do
+    card = cards(:one)
+    done_list
+
+    patch toggle_complete_card_url(card, view: "list", status: "all"), as: :turbo_stream,
+      headers: { "Turbo-Frame" => "cards_list" }
+
+    assert_response :success
+    assert_match(/turbo-stream action="replace" target="card_#{card.id}"/, response.body)
+    assert_no_match(/turbo-stream action="append"/, response.body)
+    assert_equal done_list, card.reload.list
+  end
+
   test "completion without a Done column reports an alert" do
     @board.lists.where("lower(name) = ?", "done").destroy_all
     card = cards(:one)

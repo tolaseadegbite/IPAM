@@ -38,6 +38,44 @@ class CardTaskSemanticsTest < ApplicationSystemTestCase
     assert_not card.completed?
   end
 
+  test "completing a card removes the empty-state from the Done column" do
+    card = cards(:one)
+
+    visit board_path(@board)
+
+    within("#cards_list_#{@done.id}") { assert_text "No matching tasks" }
+    within("#card_#{card.id}") { find("button[title='Mark complete']").click }
+
+    within("#cards_list_#{@done.id}") do
+      assert_no_text "No matching tasks"
+      assert_selector "#card_#{card.id}"
+    end
+  end
+
+  test "list view completion keeps the card visible with a reopen action" do
+    card = cards(:one)
+
+    visit board_cards_path(@board)
+    within("#card_#{card.id}") { find("button[title='Mark complete']").click }
+
+    assert_text "Task completed"
+    assert_selector "#card_#{card.id}", text: card.title
+    assert_selector "#card_#{card.id} button[title='Reopen']"
+  end
+
+  test "list view Open filter removes completed cards until reload" do
+    card = cards(:one)
+
+    visit board_cards_path(@board, status: "open")
+    assert_selector "#card_#{card.id}"
+
+    within("#card_#{card.id}") { find("button[title='Mark complete']").click }
+
+    assert_no_selector "#card_#{card.id}"
+    visit board_cards_path(@board, status: "open")
+    assert_no_selector "#card_#{card.id}"
+  end
+
   test "logging goal progress from the board" do
     card = @board.lists.first.cards.create!(title: "Goal Task", target_count: 2)
 

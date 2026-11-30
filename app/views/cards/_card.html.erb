@@ -5,6 +5,8 @@
                  else "border-l-4 !border-l-sky-400"
                  end
   compact = local_assigns.fetch(:compact, false)
+  list_view = local_assigns.fetch(:list_view, false)
+  list_status = local_assigns[:status]
   completed = card.completed?
   can_manage = card.completable_by?(Current.user)
   participants = card.card_participations.includes(:user).map(&:user)
@@ -14,8 +16,13 @@
 <div id="<%= dom_id card %>" data-id="<%= card.id %>" class="card cursor-grab p-3 shadow-sm transition-shadow hover:shadow-md <%= border_color %> <%= "opacity-70" if completed %>">
 
   <div class="flex items-start gap-2">
+    <% unless compact %>
+      <span data-kanban-handle title="Drag to move" aria-label="Drag to move"
+            class="mt-0.5 flex min-h-9 min-w-5 shrink-0 cursor-grab items-center justify-center text-zinc-400 select-none">⋮⋮</span>
+    <% end %>
+
     <% if can_manage %>
-      <%= button_to toggle_complete_card_path(card), method: :patch,
+      <%= button_to toggle_complete_card_path(card, view: (list_view ? "list" : nil), status: (list_view ? list_status : nil)), method: :patch,
             title: completed ? "Reopen" : "Mark complete",
             class: "mt-0.5 flex min-h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center" do %>
         <% if completed %>
@@ -36,7 +43,7 @@
 
     <div class="min-w-0 flex-1">
       <div class="mb-1 text-sm font-medium <%= "line-through text-zinc-400 dark:text-zinc-500" if completed %>">
-        <%= link_to card.title, edit_card_path(card), data: { turbo_frame: "modal" }, draggable: false, class: "hover:text-orange-500" %>
+        <%= link_to card.title, edit_card_path(card, view: (list_view ? "list" : nil)), data: { turbo_frame: "modal" }, draggable: false, class: "hover:text-orange-500" %>
       </div>
 
       <% if card.referenceable %>
@@ -102,7 +109,7 @@
       </div>
       <div class="flex shrink-0 items-center gap-2">
         <% if can_manage %>
-          <%= link_to edit_card_path(card), data: { turbo_frame: "modal" }, title: "Edit", class: "text-xs text-zinc-400 hover:text-orange-500" do %>
+          <%= link_to edit_card_path(card, view: (list_view ? "list" : nil)), data: { turbo_frame: "modal" }, title: "Edit", class: "text-xs text-zinc-400 hover:text-orange-500" do %>
             <%= icon("pen", "h-3.5 w-3.5") %>
           <% end %>
         <% end %>

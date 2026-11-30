@@ -1,5 +1,6 @@
 <%= form_with(model: card, html: { contents: true }) do |form| %>
   <%= render "shared/error_messages", object: card %>
+  <%= hidden_field_tag :view, "list" if local_assigns[:list_view] %>
 
   <!-- Title -->
   <div class="mb-4">

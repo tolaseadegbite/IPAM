@@ -2,6 +2,7 @@ class CardsController < ApplicationController
   include CardFilters
 
   before_action :set_card, only: %i[ edit update destroy move toggle_complete step_progress participate ]
+  before_action :set_list_view, only: %i[ new edit create update ]
   before_action :authorize_completion!, only: :toggle_complete
   before_action :authorize_progress!, only: :step_progress
   before_action :authorize_destroy!, only: :destroy
@@ -44,14 +45,22 @@ class CardsController < ApplicationController
         format.html { redirect_to board_path(@card.list.board), notice: "Task created." }
         format.turbo_stream do
           if request.headers["Turbo-Frame"].present?
+            card_stream = if @list_view
+              turbo_stream.prepend("cards-list", partial: "cards/card", locals: { card: @card, list_view: true, status: "all" })
+            else
+              turbo_stream.append(helpers.dom_id(@card.list, :cards), partial: "cards/card", locals: { card: @card })
+            end
+            empty_stream = turbo_stream.remove(helpers.dom_id(@card.list, :empty)) unless @list_view
             render turbo_stream: [
-              # 1. Append the new card to the specific list's container
-              turbo_stream.append(helpers.dom_id(@card.list, :cards), partial: "cards/card", locals: { card: @card }),
+              # 1. Drop the empty-state if the column had one
+              empty_stream,
+              # 2. Put the card into the visible list
+              card_stream,
               # 2. Close the modal by emptying the frame
               turbo_stream.update("modal", ""),
               # 3. Flash message
               turbo_stream.update("flash_messages", partial: "shared/flash", locals: { notice: "Task created successfully." })
-            ]
+            ].compact
           else
             redirect_to board_path(@card.list.board), notice: "Task created.", status: :see_other
           end
@@ -76,11 +85,18 @@ class CardsController < ApplicationController
               turbo_stream.update("flash_messages", partial: "shared/flash", locals: { notice: "Task updated successfully." })
             ]
 
-            # Visual Logic: Did it move to a new column or stay in the same one?
-            if old_list_id == @card.list_id
+            # The flat list has no columns, so it always refreshes the row.
+            if @list_view
+              streams << turbo_stream.replace(
+                helpers.dom_id(@card),
+                partial: "cards/card",
+                locals: { card: @card, compact: true, list_view: true, status: "all" }
+              )
+            elsif old_list_id == @card.list_id
               streams << turbo_stream.replace(helpers.dom_id(@card), partial: "cards/card", locals: { card: @card })
             else
               streams << turbo_stream.remove(helpers.dom_id(@card))
+              streams << turbo_stream.remove(helpers.dom_id(@card.list, :empty))
               streams << turbo_stream.append(helpers.dom_id(@card.list, :cards), partial: "cards/card", locals: { card: @card })
             end
 
@@ -128,13 +144,26 @@ class CardsController < ApplicationController
       return render_card_alert("Add another column before reopening tasks.") unless target
 
       @card.update!(list: target)
-      render_card_move_stream(target, "Task reopened.")
+      notice = "Task reopened."
     else
       target = board.lists.find_by("lower(name) = ?", "done")
       return render_card_alert("Add a Done column before completing tasks.") unless target
 
       @card.update!(list: target)
-      render_card_move_stream(target, "Task completed.")
+      notice = "Task completed."
+    end
+
+    if list_view_request?
+      if @card.completed? && params[:status] == "open"
+        render turbo_stream: [
+          turbo_stream.remove(helpers.dom_id(@card)),
+          turbo_stream.update("flash_messages", partial: "shared/flash", locals: { notice: notice })
+        ]
+      else
+        render_card_stream(notice, list_view: true)
+      end
+    else
+      render_card_move_stream(target, notice)
     end
   end
 
@@ -208,6 +237,7 @@ class CardsController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.remove(helpers.dom_id(@card)),
+          turbo_stream.remove(helpers.dom_id(list, :empty)),
           turbo_stream.append(helpers.dom_id(list, :cards), partial: "cards/card", locals: { card: @card }),
           turbo_stream.update("flash_messages", partial: "shared/flash", locals: { notice: notice })
         ]
@@ -226,12 +256,19 @@ class CardsController < ApplicationController
     end
   end
 
-  def render_card_stream(notice)
+  def render_card_stream(notice, list_view: false)
+    locals = {
+      card: @card,
+      compact: list_view,
+      list_view: list_view,
+      status: (params[:status].presence || "all")
+    }
+
     respond_to do |format|
       format.html { redirect_to board_path(@card.list.board), notice: notice }
       format.turbo_stream do
         render turbo_stream: [
-          turbo_stream.replace(helpers.dom_id(@card), partial: "cards/card", locals: { card: @card }),
+          turbo_stream.replace(helpers.dom_id(@card), partial: "cards/card", locals: locals),
           turbo_stream.update("flash_messages", partial: "shared/flash", locals: { notice: notice })
         ]
       end
@@ -248,6 +285,14 @@ class CardsController < ApplicationController
 
   def set_card
     @card = Card.find(params[:id])
+  end
+
+  def set_list_view
+    @list_view = params[:view] == "list"
+  end
+
+  def list_view_request?
+    params[:view] == "list" || request.headers["Turbo-Frame"] == "cards_list"
   end
 
   def authorize_completion!

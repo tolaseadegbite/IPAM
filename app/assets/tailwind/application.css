@@ -755,6 +755,25 @@ body {
     animation: kanban-placeholder-pulse 1.4s ease-in-out infinite;
   }
 
+  /* SortableJS drop placeholder for cards: visible in both themes. */
+  .kanban-card-ghost {
+    border: 2px dashed rgb(249 115 22 / 0.8);
+    background: rgb(249 115 22 / 0.08);
+    border-radius: 0.75rem;
+    min-height: 3rem;
+    opacity: 1 !important;
+  }
+
+  .kanban-card-chosen {
+    opacity: 0.85;
+    box-shadow: 0 12px 24px rgb(0 0 0 / 0.25);
+  }
+
+  .dark .kanban-card-ghost {
+    border-color: rgb(251 146 60 / 0.9);
+    background: rgb(251 146 60 / 0.12);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .kanban-column,
     .kanban-column.is-dragging {
