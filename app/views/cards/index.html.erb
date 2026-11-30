@@ -3,7 +3,7 @@
 
 <% content_for :header_action_buttons do %>
   <%= link_to "Board view", board_path(@board), class: "btn !px-3 !py-1.5 text-sm" %>
-  <%= link_to "New task", new_board_list_path(@board), class: "btn btn--primary !px-3 !py-1.5 text-sm", data: { turbo_frame: "modal" } %>
+  <%= link_to "New task", new_card_path, class: "btn btn--primary !px-3 !py-1.5 text-sm", data: { turbo_frame: "modal" } %>
 <% end %>
 
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-4">

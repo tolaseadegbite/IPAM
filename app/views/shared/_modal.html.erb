@@ -1,5 +1,6 @@
 <%= turbo_frame_tag "modal" do %>
-  <dialog class="dialog" data-controller="modal" data-action="click->modal#clickOutside">
+  <dialog class="dialog" style="--dialog-size: <%= local_assigns.fetch(:size, "32rem") %>"
+          data-controller="modal" data-action="click->modal#clickOutside">
     <button class="btn btn--plain dialog__close" data-action="modal#requestClose">
       <%= icon("x", "h-[18px] w-[18px]") %>
     </button>

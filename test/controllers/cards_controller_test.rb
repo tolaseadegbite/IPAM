@@ -150,4 +150,21 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, card.title
   end
+
+  test "new task from a column locks board and status" do
+    list = @board.lists.first
+
+    get new_card_url(list_id: list.id), headers: { "Turbo-Frame" => "modal" }
+
+    assert_response :success
+    assert_select "input[type=hidden][name='card[list_id]'][value='#{list.id}']", count: 1
+    assert_select "select[name='board_id']", count: 0
+  end
+
+  test "global new task keeps board and status selectors" do
+    get new_card_url, headers: { "Turbo-Frame" => "modal" }
+
+    assert_response :success
+    assert_select "select[name='board_id']", count: 1
+  end
 end

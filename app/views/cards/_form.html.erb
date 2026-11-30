@@ -26,41 +26,56 @@
     </div>
   </div>
 
-  <!-- DEPENDENT DROPDOWN: Board -> List -->
-  <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2"
-       data-controller="dependent-select"
-       data-dependent-select-url-value="<%= select_options_lists_path %>"
-       data-dependent-select-param-value="board_id"
-       data-dependent-select-frame-id-value="list_options_frame">
+  <% current_list = List.find_by(id: card.list_id) %>
+  <% locked_context = card.new_record? && current_list.present? %>
 
-    <div class="col-span-1">
-      <label class="mb-1 block font-medium">Board</label>
-      <%
-         current_list = List.find_by(id: card.list_id)
-         selected_board_id = current_list&.board_id
-      %>
-      
-      <%= select_tag "board_id", 
-            options_from_collection_for_select(Board.order(:name), :id, :name, selected_board_id), 
-            prompt: "Select Board",
-            class: "input cursor-pointer",
-            data: { 
-              dependent_select_target: "select", 
-              action: "change->dependent-select#load" 
-            } %>
+  <% if locked_context %>
+    <!-- Created from a specific column: board/status are already decided. -->
+    <div class="mb-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-white/10 dark:bg-white/5">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label class="mb-1 block font-medium">Board</label>
+          <p class="input cursor-default"><%= current_list.board.name %></p>
+        </div>
+        <div>
+          <label class="mb-1 block font-medium">Status (Column)</label>
+          <p class="input cursor-default"><%= current_list.name %></p>
+        </div>
+      </div>
+      <%= hidden_field_tag "card[list_id]", current_list.id %>
     </div>
+  <% else %>
+    <!-- DEPENDENT DROPDOWN: Board -> List -->
+    <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2"
+         data-controller="dependent-select"
+         data-dependent-select-url-value="<%= select_options_lists_path %>"
+         data-dependent-select-param-value="board_id"
+         data-dependent-select-frame-id-value="list_options_frame">
 
-    <div class="col-span-1">
-      <%= form.label :list_id, "Status (Column)", class: "mb-1 block font-medium" %>
-      <%= turbo_frame_tag "list_options_frame" do %>
-        <% lists = selected_board_id ? List.where(board_id: selected_board_id).order(:position) : [] %>
-        <%= form.select :list_id, 
-              options_from_collection_for_select(lists, :id, :name, card.list_id),
-              { prompt: "Select Board First" }, 
-              { class: "input cursor-pointer" } %>
-      <% end %>
+      <div class="col-span-1">
+        <label class="mb-1 block font-medium">Board</label>
+        <%= select_tag "board_id",
+              options_from_collection_for_select(Board.order(:name), :id, :name, current_list&.board_id),
+              prompt: "Select Board",
+              class: "input cursor-pointer",
+              data: {
+                dependent_select_target: "select",
+                action: "change->dependent-select#load"
+              } %>
+      </div>
+
+      <div class="col-span-1">
+        <%= form.label :list_id, "Status (Column)", class: "mb-1 block font-medium" %>
+        <%= turbo_frame_tag "list_options_frame" do %>
+          <% lists = current_list ? List.where(board_id: current_list.board_id).order(:position) : [] %>
+          <%= form.select :list_id,
+                options_from_collection_for_select(lists, :id, :name, card.list_id),
+                { prompt: "Select Board First" },
+                { class: "input cursor-pointer" } %>
+        <% end %>
+      </div>
     </div>
-  </div>
+  <% end %>
 
   <!-- Priority & Assignees -->
   <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">

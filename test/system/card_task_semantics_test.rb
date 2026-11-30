@@ -59,4 +59,42 @@ class CardTaskSemanticsTest < ApplicationSystemTestCase
 
     assert_selector "#card_#{card.id}", text: card.title
   end
+
+  test "due date picker opens inside the task dialog" do
+    visit new_card_path(list_id: @board.lists.first.id)
+
+    within("dialog[open]") do
+      find("input[name='card[due_at]']").click
+      assert_selector ".flatpickr-calendar.open"
+      find(".flatpickr-calendar.open .flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)", match: :first).click
+      assert_not_equal "", find("input[name='card[due_at]']").value
+    end
+  end
+
+  test "new task from a column locks board and status" do
+    list = @board.lists.first
+
+    visit new_card_path(list_id: list.id)
+
+    within("dialog[open]") do
+      assert_text list.board.name
+      assert_text list.name
+      assert_no_selector "select[name='board_id']"
+      assert_selector "input[type=hidden][name='card[list_id]']", visible: :all
+      fill_in "Task Title", with: "Locked Task"
+      click_on "Save Task"
+    end
+
+    assert_text "Task created successfully."
+    assert_equal list, Card.find_by!(title: "Locked Task").list
+  end
+
+  test "list view header opens the task dialog" do
+    visit board_cards_path(@board)
+
+    click_on "New task"
+
+    assert_selector "dialog[open]"
+    assert_text "New Task"
+  end
 end
