@@ -52,6 +52,24 @@ class CardTaskSemanticsTest < ApplicationSystemTestCase
     end
   end
 
+  test "two consecutive card drags both persist" do
+    card = cards(:one)
+    progress = @board.lists.find_or_create_by!(name: "In Progress")
+    done_card = @done.cards.create!(title: "Existing Done")
+    progress_card = progress.cards.create!(title: "Existing Progress")
+
+    visit board_path(@board)
+
+    find("#card_#{card.id} [data-kanban-handle]").drag_to(find("#card_#{done_card.id}"))
+    assert_selector "#cards_list_#{@done.id} #card_#{card.id}"
+    assert_no_selector "html[data-kanban-moving='true']"
+
+    find("#card_#{card.id} [data-kanban-handle]").drag_to(find("#card_#{progress_card.id}"))
+    assert_selector "#cards_list_#{progress.id} #card_#{card.id}"
+
+    assert_equal progress, card.reload.list
+  end
+
   test "list view completion keeps the card visible with a reopen action" do
     card = cards(:one)
 

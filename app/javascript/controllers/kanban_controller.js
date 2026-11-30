@@ -2,6 +2,30 @@ import { Controller } from "@hotwired/stimulus"
 // This now looks at vendor/javascript/sortablejs.js
 import Sortable from "sortablejs"
 
+// Card moves touch the board, which broadcasts a Turbo Morph refresh. A
+// second drag started while that morph replaces card DOM nodes uses stale
+// elements and gets reverted. Keep one move in flight across all columns.
+let moving = false
+const instances = new Set()
+
+function unlockAfterRefresh() {
+  let done = false
+  const finish = () => {
+    if (done) return
+    done = true
+    document.removeEventListener("turbo:morph", finish)
+    clearTimeout(timer)
+    moving = false
+    delete document.documentElement.dataset.kanbanMoving
+    instances.forEach((instance) => {
+      try { instance.option("disabled", false) } catch { /* gone with the morph */ }
+    })
+  }
+
+  document.addEventListener("turbo:morph", finish)
+  const timer = setTimeout(finish, 800) // no broadcast delivered (offline, etc.)
+}
+
 export default class extends Controller {
   // Each List container will be a target
   static values = { url: String }
@@ -22,13 +46,22 @@ export default class extends Controller {
       // Column dragging uses the owned Pointer Events controller.)
       onEnd: this.end.bind(this)
     })
+    instances.add(this.sortable)
   }
 
   disconnect() {
+    instances.delete(this.sortable)
     this.sortable?.destroy()
   }
 
   end(event) {
+    if (moving) return
+    moving = true
+    document.documentElement.dataset.kanbanMoving = "true"
+    instances.forEach((instance) => {
+      try { instance.option("disabled", true) } catch { /* already gone */ }
+    })
+
     const cardId = event.item.dataset.id
     const newListId = event.to.dataset.listId
     // Count only cards: an empty-state message is also a child of the list,
@@ -49,9 +82,11 @@ export default class extends Controller {
         list_id: newListId,
         position: newIndex
       })
-    }).then((response) => {
-      if (!response.ok) this.#revert(response)
     })
+      .then((response) => {
+        if (!response.ok) this.#revert(response)
+      })
+      .finally(() => unlockAfterRefresh())
   }
 
   #csrfToken() {
