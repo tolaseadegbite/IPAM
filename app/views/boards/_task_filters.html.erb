@@ -1,0 +1,37 @@
+<%# Shared task filters for the board and flat list views.
+    Locals: board, dq, status, filter, list_view. %>
+<%
+  q_params = params[:q]&.to_unsafe_h
+  path = ->(opts) { list_view ? board_cards_path(board, **opts) : board_path(board, **opts) }
+  without = ->(key) { path.call(status: status, filter: filter, q: dq.except(key.to_s)) }
+
+  kw = "title_or_description_or_referenceable_of_Device_type_name_or_referenceable_of_IpAddress_type_address_string_cont"
+  pills = []
+  pills << { label: "Search", value: dq[kw], url: without.(kw), names: "q[#{kw}]" } if dq[kw].present?
+  if dq["priority_eq"].present?
+    pills << { label: "Priority", value: Card.priorities.key(dq["priority_eq"].to_i)&.humanize || dq["priority_eq"], url: without.(:priority_eq), names: "q[priority_eq]" }
+  end
+  pills << { label: "After", value: dq["created_at_gteq"], url: without.(:created_at_gteq), names: "q[created_at_gteq]" } if dq["created_at_gteq"].present?
+  pills << { label: "Before", value: dq["created_at_lteq"], url: without.(:created_at_lteq), names: "q[created_at_lteq]" } if dq["created_at_lteq"].present?
+
+  pill = ->(is_active) { is_active ? "btn btn--primary !px-3 !py-1 text-xs" : "btn !px-3 !py-1 text-xs" }
+  status_url = ->(value) { path.call(status: value, filter: filter, q: q_params) }
+  filter_url = ->(value) { path.call(status: status, filter: value, q: q_params) }
+%>
+
+<% if pills.any? %>
+  <%= render "shared/active_filters", pills: pills, clear_url: path.call(status: "all", filter: "all") %>
+<% end %>
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <nav class="flex gap-1 rounded-lg border border-zinc-200 p-1 dark:border-white/10" aria-label="Task status">
+    <%= link_to "All", status_url.("all"), class: pill.(status == "all") %>
+    <%= link_to "Open", status_url.("open"), class: pill.(status == "open") %>
+    <%= link_to "Done", status_url.("done"), class: pill.(status == "done") %>
+  </nav>
+  <div class="flex flex-wrap gap-1.5">
+    <%= link_to "Assigned to me", filter_url.("mine"), class: pill.(filter == "mine") %>
+    <%= link_to "Overdue", filter_url.("overdue"), class: pill.(filter == "overdue") %>
+    <%= link_to "Due today", filter_url.("due_today"), class: pill.(filter == "due_today") %>
+  </div>
+</div>

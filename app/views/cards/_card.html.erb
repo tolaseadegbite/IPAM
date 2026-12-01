@@ -100,8 +100,7 @@
     </div>
   </div>
 
-  <% unless compact %>
-    <div class="mt-2 flex items-end justify-between">
+  <div class="mt-2 flex items-end justify-between<%= " border-t border-zinc-200 pt-2 dark:border-white/10" if compact %>">
       <div class="flex flex-wrap gap-1">
         <% card.users.each do |user| %>
           <span class="rounded-md border border-sky-500 px-2 py-0.5 text-xs text-sky-600 dark:text-sky-400"><%= user.username %></span>
@@ -120,6 +119,5 @@
         <% end %>
         <span class="text-xs text-zinc-400">#<%= card.id %></span>
       </div>
-    </div>
-  <% end %>
+  </div>
 </div>

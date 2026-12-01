@@ -1,31 +1,30 @@
+<%= turbo_stream_from @board %>
+<%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+
 <% content_for :title, "#{@board.name} · Tasks" %>
 <% content_for :page_header, "#{@board.name} · Tasks" %>
 
 <% content_for :header_action_buttons do %>
-  <%= link_to "Board view", board_path(@board), class: "btn !px-3 !py-1.5 text-sm" %>
+  <%= link_to "Board view", board_path(@board), class: "btn !px-3 !py-1.5 text-sm hidden md:inline-flex" %>
   <%= link_to "New task", new_card_path, class: "btn btn--primary !px-3 !py-1.5 text-sm", data: { turbo_frame: "modal" } %>
 <% end %>
 
-<div class="mx-auto flex w-full max-w-4xl flex-col gap-4">
-  <% q_params = params[:q]&.to_unsafe_h %>
-  <% pill = ->(is_active) { is_active ? "btn btn--primary !px-3 !py-1 text-xs" : "btn !px-3 !py-1 text-xs" } %>
-  <% status_url = ->(status) { board_cards_path(@board, status: status, filter: @filter, q: q_params) } %>
-  <% filter_url = ->(filter) { board_cards_path(@board, status: @status, filter: filter, q: q_params) } %>
-
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <nav class="flex gap-1 rounded-lg border border-zinc-200 p-1 dark:border-white/10" aria-label="Task status">
-      <%= link_to "All", status_url.("all"), class: pill.(@status == "all") %>
-      <%= link_to "Open", status_url.("open"), class: pill.(@status == "open") %>
-      <%= link_to "Done", status_url.("done"), class: pill.(@status == "done") %>
-    </nav>
-    <div class="flex flex-wrap gap-1.5">
-      <%= link_to "Assigned to me", filter_url.("mine"), class: pill.(@filter == "mine") %>
-      <%= link_to "Overdue", filter_url.("overdue"), class: pill.(@filter == "overdue") %>
-      <%= link_to "Due today", filter_url.("due_today"), class: pill.(@filter == "due_today") %>
-    </div>
+<div class="mx-auto flex w-full max-w-4xl flex-col gap-4"
+     data-controller="responsive-board"
+     data-responsive-board-board-path-value="<%= board_path(@board) %>"
+     data-responsive-board-list-path-value="<%= board_cards_path(@board) %>">
+  <div>
+    <p class="text-sm text-zinc-500 dark:text-zinc-400"><%= simple_format(@board.description) %></p>
   </div>
 
+  <%= render "boards/search_form", board: @board, search: @search %>
+
   <%= turbo_frame_tag "cards_list" do %>
+    <%
+      dq = params[:q]&.to_unsafe_h&.reject { |_, v| v.blank? } || {}
+    %>
+    <%= render "boards/task_filters", board: @board, dq: dq, status: @status, filter: @filter, list_view: true %>
+
     <div id="cards-list" class="card divide-y divide-zinc-200 dark:divide-white/10">
       <% if @cards.any? %>
         <%= render partial: "cards/card", collection: @cards, as: :card, locals: { compact: true, list_view: true, status: @status } %>
