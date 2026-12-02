@@ -20,7 +20,10 @@ class IpAddressesController < ApplicationController
                 ip_address_params[:device_id].to_i != @ip_address.device_id.to_i
 
     if @ip_address.update(ip_address_params)
-      @ip_address.mark_freshly_assigned! if assigning && @ip_address.device_id.present?
+      if assigning && @ip_address.device_id.present?
+        @ip_address.mark_freshly_assigned!
+        @ip_address.record_assignment_event(@ip_address.device)
+      end
 
       respond_to do |format|
         format.html { redirect_to ip_addresses_path, notice: "IP Address updated." }

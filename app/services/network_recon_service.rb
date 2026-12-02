@@ -317,8 +317,6 @@ class NetworkReconService
       if known_device
         # Scenario A: Drift Detected (Known device moved to this IP)
         if ip_record.device_id != known_device.id
-          Rails.logger.info "[NetworkRecon] Drift detected: '#{known_device.name}' -> #{host_data[:ip]}"
-
           # A multi-homed device keeps one address per subnet; a normal device
           # holds a single active address. Old links are released accordingly.
           old_ips = IpAddress.where(device_id: known_device.id)
@@ -333,6 +331,10 @@ class NetworkReconService
                                          )
             old_ips = old_ips.where(subnet_id: ip_record.subnet_id).or(stale_cross_subnet)
           end
+          had_previous_link = old_ips.exists?
+          event_kind = had_previous_link ? :drift : :assigned
+          Rails.logger.info "[NetworkRecon] #{event_kind.to_s.humanize}: '#{known_device.name}' -> #{host_data[:ip]}"
+
           kept_ids = known_device.ip_address_ids - old_ips.pluck(:id)
           violations = DeviceSubnetPolicy.violations(kept_ids + [ ip_record.id ], exempt: known_device.infrastructure?)
 
@@ -344,11 +346,16 @@ class NetworkReconService
               message: "Device '#{known_device.name}' claimed #{host_data[:ip]}, but the link was refused: #{violations.to_sentence}"
             ).tap { |event| TriageService.triage(event) }
           else
+            message = if event_kind == :drift
+              "Device '#{known_device.name}' moved to #{host_data[:ip]}"
+            else
+              "IP #{host_data[:ip]} assigned to '#{known_device.name}'"
+            end
             NetworkEvent.create!(
-              kind: :drift,
+              kind: event_kind,
               ip_address: host_data[:ip],
               device: known_device,
-              message: "Device '#{known_device.name}' claimed #{host_data[:ip]}"
+              message: message
             ).tap { |event| TriageService.triage(event) }
 
             old_ips.where(status: :active).update_all(device_id: nil, status: :available)

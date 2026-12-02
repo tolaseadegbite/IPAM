@@ -44,6 +44,18 @@ class IpAddress < ApplicationRecord
   def assign_to(device)
     update!(device: device, status: :active)
     mark_freshly_assigned!
+    record_assignment_event(device)
+  end
+
+  def record_assignment_event(assignee)
+    return if assignee.nil?
+
+    NetworkEvent.create!(
+      kind: :assigned,
+      ip_address: address.to_s,
+      device: assignee,
+      message: "IP #{address} assigned to '#{assignee.name}'."
+    )
   end
 
   # A manual assignment starts a fresh observation window. Without this, an

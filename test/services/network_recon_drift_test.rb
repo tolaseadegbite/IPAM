@@ -42,6 +42,27 @@ class NetworkReconDriftTest < ActiveSupport::TestCase
     assert_predicate new_ip, :active?
   end
 
+  test "claiming a free IP records an assigned event, not drift" do
+    new_ip = ip_for(subnets(:one), 70)
+
+    drift_to(new_ip)
+
+    assert_equal @device.id, new_ip.reload.device_id
+    assert NetworkEvent.where(device: @device, kind: :assigned).exists?
+    assert_not NetworkEvent.where(device: @device, kind: :drift).exists?
+  end
+
+  test "moving from an existing IP records a drift event" do
+    old_ip = ip_for(subnets(:one), 71, device: @device)
+    new_ip = ip_for(subnets(:two), 72)
+
+    drift_to(new_ip)
+
+    assert_nil old_ip.reload.device_id
+    assert NetworkEvent.where(device: @device, kind: :drift).exists?
+    assert_not NetworkEvent.where(device: @device, kind: :assigned).exists?
+  end
+
   test "multi-homed device releases a stale cross-subnet link on drift" do
     @device.update!(infrastructure: true)
     stale = ip_for(subnets(:one), 66, device: @device)

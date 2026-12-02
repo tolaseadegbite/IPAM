@@ -33,9 +33,11 @@ class DevicesController < ApplicationController
     if @device.save
       # NEW: Any IPs linked during creation must become active
       if @device.ip_address_ids.any?
-        IpAddress.where(id: @device.ip_address_ids).update_all(
+        ids = @device.ip_address_ids
+        IpAddress.where(id: ids).update_all(
           status: :active, last_seen_at: Time.current, reachability_status: :unknown
         )
+        IpAddress.where(id: ids).each { |ip| ip.record_assignment_event(@device) }
       end
 
       respond_to do |format|
@@ -83,6 +85,7 @@ class DevicesController < ApplicationController
         IpAddress.where(id: ips_to_activate).update_all(
           status: :active, last_seen_at: Time.current, reachability_status: :unknown
         )
+        IpAddress.where(id: ips_to_activate).each { |ip| ip.record_assignment_event(@device) }
       end
 
       destination = stored_update_origin || device_path(@device)

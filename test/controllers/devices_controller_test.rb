@@ -30,13 +30,16 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
       reachability_status: :down, last_seen_at: 1.month.ago
     )
 
-    patch device_url(device), params: { device: { name: device.name, ip_address_ids: [ ip.id ] } }
+    assert_difference "NetworkEvent.count", 1 do
+      patch device_url(device), params: { device: { name: device.name, ip_address_ids: [ ip.id ] } }
+    end
 
     assert_response :redirect
     ip.reload
     assert_equal device.id, ip.device_id
     assert_predicate ip, :reachability_status_unknown?
     assert ip.last_seen_at > 1.minute.ago
+    assert NetworkEvent.where(device: device, kind: :assigned).exists?
   end
 
   test "show reflects per-IP reachability on a multi-IP device" do
