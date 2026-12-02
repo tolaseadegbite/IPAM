@@ -36,15 +36,28 @@
         <%= render "devices/name_and_serial" %>
       </div>
       <%
-        online = @device.ip_addresses.any?(&:reachability_status_up?)
-        device_dot = if @device.ip_addresses.empty?
+        ips = @device.ip_addresses.to_a
+        responding = ips.count(&:reachability_status_up?)
+        device_dot = if ips.empty?
                        "bg-zinc-300 dark:bg-zinc-600"
-                     elsif online then "bg-green-500"
-                     else "bg-red-500"
+                     elsif responding == ips.size
+                       "bg-green-500"
+                     elsif responding.zero?
+                       "bg-red-500"
+                     else
+                       "bg-amber-500"
                      end
+        device_title = if ips.empty?
+                         "No IP assigned"
+                       elsif responding == ips.size
+                         "All #{ips.size} #{ "IP".pluralize(ips.size) } responding"
+                       elsif responding.zero?
+                         "No IPs responding"
+                       else
+                         "#{responding} of #{ips.size} #{ "IP".pluralize(ips.size) } responding"
+                       end
       %>
-      <span class="h-2.5 w-2.5 shrink-0 rounded-full <%= device_dot %>"
-            title="<%= @device.ip_addresses.empty? ? "No IP assigned" : (online ? "Online" : "Offline") %>"></span>
+      <span class="h-2.5 w-2.5 shrink-0 rounded-full <%= device_dot %>" title="<%= device_title %>"></span>
     </div>
   </div>
 

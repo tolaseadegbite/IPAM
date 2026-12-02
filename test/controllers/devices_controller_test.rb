@@ -39,6 +39,22 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
     assert ip.last_seen_at > 1.minute.ago
   end
 
+  test "show reflects per-IP reachability on a multi-IP device" do
+    device = devices(:one)
+    device.ip_addresses.first.update!(reachability_status: :up)
+    IpAddress.create!(
+      subnet: subnets(:two), address: "10.0.2.90", status: :active,
+      device: device, reachability_status: :down
+    )
+
+    get device_url(device)
+
+    assert_response :success
+    assert_includes response.body, "1 of 2 IPs responding"
+    assert_includes response.body, "Responding"
+    assert_includes response.body, "Offline"
+  end
+
   test "should not show matching summary for blank filters" do
     # Cleared forms submit empty q values; the summary must only reflect
     # truly active filters.
