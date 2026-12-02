@@ -42,6 +42,19 @@ class NetworkReconDriftTest < ActiveSupport::TestCase
     assert_predicate new_ip, :active?
   end
 
+  test "multi-homed device releases a stale cross-subnet link on drift" do
+    @device.update!(infrastructure: true)
+    stale = ip_for(subnets(:one), 66, device: @device)
+    stale.update!(reachability_status: :down, last_seen_at: 1.month.ago)
+    new_ip = ip_for(subnets(:two), 67)
+
+    drift_to(new_ip)
+
+    assert_nil stale.reload.device_id
+    assert_predicate stale, :available?
+    assert_equal @device.id, new_ip.reload.device_id
+  end
+
   test "multi-homed device keeps cross-subnet links and releases only the same-subnet link" do
     @device.update!(infrastructure: true)
     same_subnet = ip_for(subnets(:two), 63, device: @device)

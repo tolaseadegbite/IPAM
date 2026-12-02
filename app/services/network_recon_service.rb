@@ -322,7 +322,17 @@ class NetworkReconService
           # A multi-homed device keeps one address per subnet; a normal device
           # holds a single active address. Old links are released accordingly.
           old_ips = IpAddress.where(device_id: known_device.id)
-          old_ips = old_ips.where(subnet_id: ip_record.subnet_id) if known_device.infrastructure?
+          if known_device.infrastructure?
+            stale_cross_subnet = IpAddress.where(device_id: known_device.id)
+                                         .where.not(subnet_id: ip_record.subnet_id)
+                                         .where(
+                                           "reachability_status = ? OR (reachability_status = ? AND last_seen_at < ?)",
+                                           IpAddress.reachability_statuses[:down],
+                                           IpAddress.reachability_statuses[:unknown],
+                                           RECLAIM_AFTER.ago
+                                         )
+            old_ips = old_ips.where(subnet_id: ip_record.subnet_id).or(stale_cross_subnet)
+          end
           kept_ids = known_device.ip_address_ids - old_ips.pluck(:id)
           violations = DeviceSubnetPolicy.violations(kept_ids + [ ip_record.id ], exempt: known_device.infrastructure?)
 
