@@ -29,7 +29,11 @@ class VersionsController < ApplicationController
     end
 
     if params[:username].present?
-      user_ids = User.where("username ILIKE ?", "%#{params[:username].gsub(/[%_]/, "")}%").select(:id)
+      # whodunnit is a varchar holding the user id as a string; compare strings
+      # to strings, not a bigint subquery.
+      term = User.sanitize_sql_like(params[:username])
+      user_ids = User.where("username ILIKE ?", "%#{term}%")
+                     .pluck(:id).map(&:to_s)
       @versions = @versions.where(whodunnit: user_ids)
     end
 

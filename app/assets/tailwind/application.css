@@ -831,6 +831,7 @@ body {
   --chart-drift: #f59e0b;
   --chart-outage: #ef4444;
   --chart-security: #f97316;
+  --chart-assigned: #22c55e;
   --chart-cat-0: #0ea5e9;
   --chart-cat-1: #22c55e;
   --chart-cat-2: #f59e0b;
@@ -886,6 +887,7 @@ html.dark[data-theme="osaka-jade"] {
   --chart-drift: #e5c736;
   --chart-outage: #ff5345;
   --chart-security: #d2689c;
+  --chart-assigned: #63b07a;
   --chart-cat-0: #2dd5b7;
   --chart-cat-1: #63b07a;
   --chart-cat-2: #e5c736;
@@ -937,6 +939,7 @@ html.dark[data-theme="solitude"] {
   --chart-drift: #c9c2b4;
   --chart-outage: #de6145;
   --chart-security: #798186;
+  --chart-assigned: #9fa5a9;
   --chart-cat-0: #a8adb0;
   --chart-cat-1: #9fa5a9;
   --chart-cat-2: #c9c2b4;
@@ -988,6 +991,7 @@ html.dark[data-theme="giants"] {
   --chart-drift: #fff1be;
   --chart-outage: #b3826a;
   --chart-security: #c6a48e;
+  --chart-assigned: #e2dbae;
   --chart-cat-0: #d9dfb2;
   --chart-cat-1: #e2dbae;
   --chart-cat-2: #fff1be;
@@ -1039,6 +1043,7 @@ html.dark[data-theme="retro-82"] {
   --chart-drift: #e97b3c;
   --chart-outage: #f85525;
   --chart-security: #faa968;
+  --chart-assigned: #028391;
   --chart-cat-0: #8cbfb8;
   --chart-cat-1: #028391;
   --chart-cat-2: #e97b3c;
@@ -1090,6 +1095,7 @@ html.dark[data-theme="miasma"] {
   --chart-drift: #b36d43;
   --chart-outage: #685742;
   --chart-security: #bb7744;
+  --chart-assigned: #5f875f;
   --chart-cat-0: #c9a554;
   --chart-cat-1: #5f875f;
   --chart-cat-2: #b36d43;
@@ -1141,6 +1147,7 @@ html.dark[data-theme="tokyo-night"] {
   --chart-drift: #ff9e64;
   --chart-outage: #ff7a93;
   --chart-security: #bb9af7;
+  --chart-assigned: #b9f27c;
   --chart-cat-0: #0db9d7;
   --chart-cat-1: #b9f27c;
   --chart-cat-2: #ff9e64;
@@ -1194,6 +1201,7 @@ html.dark[data-theme="matte-black"] {
   --chart-drift: #f59e0b;
   --chart-outage: #d35f5f;
   --chart-security: #c63d3d;
+  --chart-assigned: #ffc107;
   --chart-cat-0: #eaeaea;
   --chart-cat-1: #ffc107;
   --chart-cat-2: #f59e0b;
@@ -1245,6 +1253,7 @@ html.dark[data-theme="gruvbox"] {
   --chart-drift: #d8a657;
   --chart-outage: #ea6962;
   --chart-security: #d3869b;
+  --chart-assigned: #a9b665;
   --chart-cat-0: #89b482;
   --chart-cat-1: #a9b665;
   --chart-cat-2: #d8a657;
@@ -1296,6 +1305,7 @@ html.dark[data-theme="everforest"] {
   --chart-drift: #dbbc7f;
   --chart-outage: #e67e80;
   --chart-security: #d699b6;
+  --chart-assigned: #a7c080;
   --chart-cat-0: #83c092;
   --chart-cat-1: #a7c080;
   --chart-cat-2: #dbbc7f;

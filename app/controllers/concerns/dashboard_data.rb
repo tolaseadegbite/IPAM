@@ -8,7 +8,8 @@ module DashboardData
     "info" => "--chart-info",
     "drift" => "--chart-drift",
     "outage" => "--chart-outage",
-    "security" => "--chart-security"
+    "security" => "--chart-security",
+    "assigned" => "--chart-assigned"
   }.freeze
 
   # One pluck, four bucketings. Sub-day ranges use rolling windows aligned
