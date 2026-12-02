@@ -13,6 +13,21 @@ class DeviceTest < ActiveSupport::TestCase
     assert_nil event.device_id
   end
 
+  test "natural order sorts numeric suffixes numerically" do
+    names = [
+      "HQ-ACCT-11-PC", "HQ-ACCT-2-PC", "HQ-ACCT-1-PC",
+      "HQ-ACCT-10-PC", "CANON-MF3010"
+    ]
+    names.each do |name|
+      Device.create!(name: name, device_type: :desktop, status: :active, department: departments(:one))
+    end
+
+    assert_equal [
+      "CANON-MF3010", "HQ-ACCT-1-PC", "HQ-ACCT-2-PC",
+      "HQ-ACCT-10-PC", "HQ-ACCT-11-PC"
+    ], Device.where(name: names).natural_order.pluck(:name)
+  end
+
   test "should release ip addresses when destroyed" do
     device = devices(:one)
     ip = ip_addresses(:one)

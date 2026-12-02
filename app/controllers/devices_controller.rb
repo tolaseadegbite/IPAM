@@ -3,7 +3,7 @@ class DevicesController < ApplicationController
   before_action :require_admin, only: [ :destroy ]
 
   def index
-    records = Device.includes(:employee, :ip_addresses, department: :branch).order(:name)
+    records = Device.includes(:employee, :ip_addresses, department: :branch).natural_order
     @search = records.ransack(params[:q])
     @pagy, @devices = pagy(@search.result)
   end
@@ -127,7 +127,7 @@ class DevicesController < ApplicationController
   end
 
   def select_options
-    @devices = Device.where(department_id: params[:department_id]).order(:name)
+    @devices = Device.where(department_id: params[:department_id]).natural_order
     # We render a partial that contains just the <option> tags or the whole select
     if (frame_id = request.headers["Turbo-Frame"].presence)
       render turbo_stream: turbo_stream.update(frame_id, partial: "devices/select_options", locals: { devices: @devices })

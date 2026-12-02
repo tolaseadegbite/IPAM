@@ -41,7 +41,7 @@ class PaletteController < ApplicationController
   def matching_records(query)
     pattern = "%#{query.gsub(/[%_]/, "")}%"
     results = []
-    results += Device.includes(department: :branch).where("devices.name ILIKE ?", pattern).order(:name).limit(RESULT_LIMIT).map do |device|
+    results += Device.includes(department: :branch).where("devices.name ILIKE ?", pattern).natural_order.limit(RESULT_LIMIT).map do |device|
       { icon: "monitor", label: device.name, sub: device.department&.name, url: device_path(device), section: "Devices" }
     end
     results += Subnet.where("name ILIKE ?", pattern).order(:name).limit(RESULT_LIMIT).map do |subnet|

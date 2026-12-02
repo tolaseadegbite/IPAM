@@ -27,6 +27,23 @@ class Device < ApplicationRecord
   delegate :branch, to: :department
   delegate :name, to: :department, prefix: true
 
+  # Order by the last numeric group in the name, so HQ-ACCT-2-PC sorts before
+  # HQ-ACCT-11-PC. The suffix (-PC, -LAPTOP, ...) is a tiebreaker.
+  NATURAL_ORDER_SQL = <<~'SQL'.squish
+    CASE WHEN name ~ '[0-9]'
+      THEN lower(regexp_replace(name, '^(.*)([0-9]+)([^0-9]*)$', '\1'))
+      ELSE lower(name)
+    END,
+    CASE WHEN name ~ '[0-9]'
+      THEN regexp_replace(name, '^(.*)([0-9]+)([^0-9]*)$', '\2')::bigint
+      ELSE 0
+    END,
+    lower(regexp_replace(name, '^(.*)([0-9]+)([^0-9]*)$', '\3')),
+    lower(name)
+  SQL
+
+  scope :natural_order, -> { order(Arel.sql(NATURAL_ORDER_SQL)) }
+
   enum :device_type, { desktop: 0, all_in_one: 1, laptop: 2, printer: 3, server: 4, tablet: 5, biometrics_machine: 6, router: 7 }
   enum :status, { active: 0, in_storage: 1, in_repair: 2, retired: 3, lost: 4 }
 

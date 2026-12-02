@@ -201,7 +201,7 @@ class CardsController < ApplicationController
       # exhaust memory on large inventories.
       # NOTE: intentionally unscoped by status — maintenance tasks are
       # often *about* non-active devices (in repair, retired, lost).
-      @assets = Device.includes(department: :branch).order(:name).limit(500).map do |d|
+      @assets = Device.includes(department: :branch).natural_order.limit(500).map do |d|
         [ "#{d.name} (#{d.department.branch.name} - #{d.department.name})", d.id ]
       end
       render_asset_options(assets: @assets, prompt: "Search by Hostname...")

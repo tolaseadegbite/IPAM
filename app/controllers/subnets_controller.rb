@@ -23,7 +23,7 @@ class SubnetsController < ApplicationController
     assigned = @subnet.ip_addresses.where.not(device_id: nil)
     @assigned_ip_count = assigned.count
     assigned_device_ids = assigned.distinct.pluck(:device_id)
-    @assigned_devices = Device.where(id: assigned_device_ids.first(5)).order(:name).pluck(:name)
+    @assigned_devices = Device.where(id: assigned_device_ids.first(5)).natural_order.pluck(:name)
     @assigned_device_overflow = [ assigned_device_ids.size - @assigned_devices.size, 0 ].max
   end
 

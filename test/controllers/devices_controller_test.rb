@@ -10,6 +10,19 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "index orders device names naturally" do
+    names = [ "HQ-ACCT-11-PC", "HQ-ACCT-2-PC", "HQ-ACCT-1-PC" ]
+    names.each do |name|
+      Device.create!(name: name, device_type: :desktop, status: :active, department: departments(:one))
+    end
+
+    get devices_url
+
+    assert_response :success
+    by_position = names.map { |name| [ response.body.index(name), name ] }.sort
+    assert_equal [ "HQ-ACCT-1-PC", "HQ-ACCT-2-PC", "HQ-ACCT-11-PC" ], by_position.map(&:last)
+  end
+
   test "should not show matching summary for blank filters" do
     # Cleared forms submit empty q values; the summary must only reflect
     # truly active filters.

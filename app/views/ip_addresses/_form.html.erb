@@ -70,7 +70,7 @@
             <% 
                # Initial Load Logic
                devices = if selected_device&.department_id
-                           Device.where(department_id: selected_device.department_id).order(:name)
+                           Device.where(department_id: selected_device.department_id).natural_order
                          else
                            []
                          end
