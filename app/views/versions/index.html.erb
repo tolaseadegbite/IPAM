@@ -6,9 +6,9 @@
       <%= link_to polymorphic_path(@item), class: "btn shrink-0 !p-2", aria: { label: "Back" } do %>
         <%= icon("chevron-left", "h-4 w-4") %>
       <% end %>
-      <span class="truncate">History: <%= @item.try(:name) || @item.try(:full_name) || "Item ##{@item.id}" %> (<%= @pagy.count %>)</span>
+      <span class="truncate">History: <%= @item.try(:name) || @item.try(:full_name) || "Item ##{@item.id}" %></span>
     <% else %>
-      Global Audit Log (<%= @pagy.count %>)
+      Global Audit Log
     <% end %>
   </span>
 <% end %>
@@ -16,7 +16,7 @@
 <div class="flex w-full flex-col gap-4">
   <%= render "shared/search_panel", title: "Search & Filter" do %>
     <%= form_with url: versions_path, method: :get,
-        data: { turbo_frame: "_top", turbo_action: "advance", controller: "debounce",
+        data: { turbo_frame: "versions_table", turbo_action: "advance", controller: "debounce",
                 action: "input->debounce#submit change->debounce#submit" } do %>
       <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div>
@@ -48,9 +48,14 @@
     <% end %>
   <% end %>
 
-  <%= render "shared/audit_log", records: @versions, hide_footer: true %>
+  <%= turbo_frame_tag "versions_table" do %>
+    <p class="mb-2 text-sm text-zinc-500 dark:text-zinc-400">
+      <%= @pagy.count %> <%= "version".pluralize(@pagy.count) %>
+    </p>
+    <%= render "shared/audit_log", records: @versions, hide_footer: true %>
 
-  <div class="border-t border-zinc-200 p-4 dark:border-white/10">
-    <%= render "shared/pagination", pagy: @pagy %>
-  </div>
+    <div class="border-t border-zinc-200 p-4 dark:border-white/10">
+      <%= render "shared/pagination", pagy: @pagy %>
+    </div>
+  <% end %>
 </div>

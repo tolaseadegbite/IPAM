@@ -12,5 +12,8 @@ class DashboardsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "Assigned"
+    assert_includes response.body, "Critical"
+    assert_includes response.body, "High"
+    assert_includes response.body, "Medium"
   end
 end

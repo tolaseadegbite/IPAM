@@ -24,6 +24,6 @@ class VersionsControllerTest < ActionDispatch::IntegrationTest
     get versions_url(username: user.username)
 
     assert_response :success
-    assert_includes response.body, "Global Audit Log (1)"
+    assert_includes response.body, "1 version"
   end
 end
