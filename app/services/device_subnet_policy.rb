@@ -1,11 +1,13 @@
 # Single source of truth for which subnet combinations a device may hold.
 #
 # Rules (estate policy):
-# - One series per device: no two IPs from the same subnet.
+# - One IP per subnet per device. A multi-homed server may legitimately hold
+#   one address from every subnet (7 today).
 # - Exclusive pairs: .13 x .30 (alternative user segments), .15 x .16
-#   (the two internet legs). A device holds at most one side of each.
-# - Max rows: Subnet.count minus the exclusion pairs (5 today) — derived,
-#   never hardcoded.
+#   (the two internet legs). A normal device holds at most one side of each.
+#   Multi-homed devices are exempt from the pair rule.
+# - Max rows: Subnet.count minus the exclusion pairs (5 today) for normal
+#   devices, Subnet.count for multi-homed devices — derived, never hardcoded.
 #
 # Used by the Device model validation, the NAT assign tools, and the
 # Add-IP button cap, so the form, the chat, and the API can never disagree.
@@ -48,7 +50,7 @@ class DeviceSubnetPolicy
 
     by_subnet.each_value do |group|
       if group.size > 1
-        messages << "holds #{group.size} IPs from #{group.first.subnet&.name || "the same subnet"} — one series per device"
+        messages << "holds #{group.size} IPs from #{group.first.subnet&.name || "the same subnet"} — one per subnet"
       end
     end
 

@@ -32,7 +32,19 @@ class DeviceSubnetCombinationTest < ActiveSupport::TestCase
     device.ip_address_ids = [ ip_of(@corp, 10).id, ip_of(@corp, 11).id ]
 
     assert_not device.valid?
-    assert_match(/one series per device/i, device.errors[:ip_addresses].to_sentence)
+    assert_match(/one per subnet/i, device.errors[:ip_addresses].to_sentence)
+  end
+
+  test "multi-homed device can hold one IP from every subnet, including exclusive pairs" do
+    device = new_device
+    device.infrastructure = true
+    device.ip_address_ids = [
+      ip_of(@corp, 10).id, ip_of(@alt, 10).id,
+      ip_of(@y15, 10).id, ip_of(@y16, 10).id
+    ]
+
+    assert device.valid?, device.errors.full_messages.to_sentence
+    assert_equal Subnet.count, DeviceSubnetPolicy.max_rows_for(device)
   end
 
   test "exclusive pairs are invalid" do

@@ -63,7 +63,7 @@ export default class extends Controller {
     // when identical; keep them idempotent by construction.
     if (this.hasHintTarget) {
       const text = this.hasFlagTarget && this.flagTarget.checked ?
-        `Up to ${max} interfaces (infrastructure: all segments allowed).` :
+        `Up to ${max} interfaces (multi-homed: all segments allowed).` :
         `Up to ${max} interfaces: one per segment (.13/.30 and .15/.16 excluded).`
       if (this.hintTarget.textContent !== text) this.hintTarget.textContent = text
     }

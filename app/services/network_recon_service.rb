@@ -319,21 +319,33 @@ class NetworkReconService
         if ip_record.device_id != known_device.id
           Rails.logger.info "[NetworkRecon] Drift detected: '#{known_device.name}' -> #{host_data[:ip]}"
 
-          NetworkEvent.create!(
-            kind: :drift,
-            ip_address: host_data[:ip],
-            device: known_device,
-            message: "Device '#{known_device.name}' claimed #{host_data[:ip]}"
-          ).tap { |event| TriageService.triage(event) }
+          # A multi-homed device keeps one address per subnet; a normal device
+          # holds a single active address. Old links are released accordingly.
+          old_ips = IpAddress.where(device_id: known_device.id)
+          old_ips = old_ips.where(subnet_id: ip_record.subnet_id) if known_device.infrastructure?
+          kept_ids = known_device.ip_address_ids - old_ips.pluck(:id)
+          violations = DeviceSubnetPolicy.violations(kept_ids + [ ip_record.id ], exempt: known_device.infrastructure?)
 
-          # --- SUBNET-AWARE DRIFT ---
-          old_ips = IpAddress.where(device_id: known_device.id, subnet_id: ip_record.subnet_id)
+          if violations.any?
+            NetworkEvent.create!(
+              kind: :drift,
+              ip_address: host_data[:ip],
+              device: known_device,
+              message: "Device '#{known_device.name}' claimed #{host_data[:ip]}, but the link was refused: #{violations.to_sentence}"
+            ).tap { |event| TriageService.triage(event) }
+          else
+            NetworkEvent.create!(
+              kind: :drift,
+              ip_address: host_data[:ip],
+              device: known_device,
+              message: "Device '#{known_device.name}' claimed #{host_data[:ip]}"
+            ).tap { |event| TriageService.triage(event) }
 
-          old_ips.where(status: :active).update_all(device_id: nil, status: :available)
-          old_ips.update_all(device_id: nil)
-          # -----------------------------------
+            old_ips.where(status: :active).update_all(device_id: nil, status: :available)
+            old_ips.update_all(device_id: nil)
 
-          updates[:device_id] = known_device.id
+            updates[:device_id] = known_device.id
+          end
         end
 
         # Scenario B: status follows ownership, not traffic. A responding

@@ -28,7 +28,7 @@ class DeviceSubnetPolicyTest < ActiveSupport::TestCase
     messages = DeviceSubnetPolicy.violations([ ip_in("Corporate", 10).id, ip_in("Corporate", 11).id ])
 
     assert_equal 1, messages.size
-    assert_match(/one series per device/i, messages.first)
+    assert_match(/one per subnet/i, messages.first)
   end
 
   test "corporate and alt-corp together is a violation" do
