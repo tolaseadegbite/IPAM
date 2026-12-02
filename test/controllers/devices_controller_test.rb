@@ -23,6 +23,22 @@ class DevicesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "HQ-ACCT-1-PC", "HQ-ACCT-2-PC", "HQ-ACCT-11-PC" ], by_position.map(&:last)
   end
 
+  test "assigning an IP starts a fresh observation window" do
+    device = devices(:one)
+    ip = IpAddress.create!(
+      subnet: subnets(:two), address: "10.0.2.90", status: :available,
+      reachability_status: :down, last_seen_at: 1.month.ago
+    )
+
+    patch device_url(device), params: { device: { name: device.name, ip_address_ids: [ ip.id ] } }
+
+    assert_response :redirect
+    ip.reload
+    assert_equal device.id, ip.device_id
+    assert_predicate ip, :reachability_status_unknown?
+    assert ip.last_seen_at > 1.minute.ago
+  end
+
   test "should not show matching summary for blank filters" do
     # Cleared forms submit empty q values; the summary must only reflect
     # truly active filters.

@@ -30,7 +30,7 @@ class AssignIpToDevice < RubyLLM::Tool
       return "Cannot assign IP #{ip_address} to #{device.name}: #{violations.to_sentence}."
     end
 
-    ip.update!(device: device)
+    ip.assign_to(device)
 
     "Assigned IP #{ip_address} to device #{device.name} (#{device.device_type}) in #{device.department_name}."
   end

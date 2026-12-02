@@ -16,7 +16,12 @@ class IpAddressesController < ApplicationController
   end
 
   def update
+    assigning = ip_address_params[:device_id].present? &&
+                ip_address_params[:device_id].to_i != @ip_address.device_id.to_i
+
     if @ip_address.update(ip_address_params)
+      @ip_address.mark_freshly_assigned! if assigning && @ip_address.device_id.present?
+
       respond_to do |format|
         format.html { redirect_to ip_addresses_path, notice: "IP Address updated." }
         format.turbo_stream do

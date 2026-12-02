@@ -38,6 +38,23 @@ class NetworkReconReclaimTest < ActiveSupport::TestCase
     assert ip.reachability_status_up?
   end
 
+  test "freshly assigned stale IP is not reclaimed" do
+    ip = IpAddress.create!(
+      subnet: @subnet, address: "10.0.1.90", status: :active,
+      device: @device, reachability_status: :down, last_seen_at: 1.month.ago
+    )
+    ip.mark_freshly_assigned!
+
+    assert_no_difference "NetworkEvent.count" do
+      assert_equal 0, @service.reclaim_stale_links!("10.0.1.0/24")
+    end
+
+    ip.reload
+    assert_equal @device.id, ip.device_id
+    assert_predicate ip, :reachability_status_unknown?
+    assert ip.last_seen_at > 1.minute.ago
+  end
+
   test "keeps links dark within the grace window" do
     ip = stale_link(address: "10.0.1.60", dark_for: NetworkReconService::RECLAIM_AFTER - 1.day)
 

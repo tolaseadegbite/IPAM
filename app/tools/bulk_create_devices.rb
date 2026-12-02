@@ -162,7 +162,7 @@ class BulkCreateDevices < RubyLLM::Tool
         return { line: "#{index}. #{device_info}", success: true }
       end
 
-      ip.update!(device: device)
+      ip.assign_to(device)
       device_info << ". Assigned IP #{ip_address}."
     end
 

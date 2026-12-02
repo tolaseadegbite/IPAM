@@ -43,6 +43,14 @@ class IpAddress < ApplicationRecord
 
   def assign_to(device)
     update!(device: device, status: :active)
+    mark_freshly_assigned!
+  end
+
+  # A manual assignment starts a fresh observation window. Without this, an
+  # address that has been dark for weeks is reclaimed by the next scan seconds
+  # after an operator links it to a new device.
+  def mark_freshly_assigned!
+    update!(last_seen_at: Time.current, reachability_status: :unknown)
   end
 
   def release
